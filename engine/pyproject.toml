@@ -1,0 +1,22 @@
+[project]
+name = "znapr-engine"
+version = "0.1.0"
+description = "Engine pemrosesan file Znapr (sidecar Tauri)"
+requires-python = ">=3.14"
+dependencies = [
+    "pikepdf",
+    "pymupdf",
+    "pillow",
+    "pdf2docx",
+    "img2pdf",
+    "pywin32; sys_platform == 'win32'",
+]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[project.scripts]
+znapr-engine = "znapr_engine.cli:main"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

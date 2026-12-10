@@ -28,6 +28,21 @@ npm install
 npm run tauri dev
 ```
 
+Engine Python (sekali saja untuk menyiapkan):
+
+```powershell
+py -3.14 -m venv engine\.venv
+engine\.venv\Scripts\python -m pip install -r engine\requirements.txt
+cd engine; .venv\Scripts\python -m pytest
+```
+
+Contoh memanggil engine langsung:
+
+```powershell
+cd engine
+.venv\Scripts\python -m znapr_engine '{"op": "detect"}'
+```
+
 Aplikasi berjalan di tray. Menutup jendela hanya menyembunyikannya; pakai menu tray → **Keluar** untuk berhenti.
 
 ## Struktur
@@ -41,7 +56,7 @@ engine/         Engine pemrosesan Python (sidecar)
 ## Status
 
 - [x] M0: Fondasi (scaffold, token desain, tray & menu)
-- [ ] M1: Engine Python + pytest
+- [x] M1: Engine Python + pytest
 - [ ] M2: Roda di jendela cadangan
 - [ ] M3: Kartu input & job
 - [ ] M4: Pemicu global dari Explorer
