@@ -1,0 +1,136 @@
+/* Jendela pil transparan berukuran 320×76; pil mengisi hampir seluruhnya (sisa untuk bayangan). */
+.pill-stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100vw;
+  height: 100vh;
+  padding: 6px;
+}
+
+.pill {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 100%;
+  padding: 0 10px 0 12px;
+  border-radius: 999px;
+  /* backdrop-filter tidak bisa mem-blur desktop di jendela transparan; pakai permukaan solid. */
+  background: var(--glass-surface-solid);
+  box-shadow:
+    inset 0 0 0 1px var(--glass-border),
+    0 4px 14px rgba(0, 0, 0, 0.18);
+  cursor: default;
+  user-select: none;
+}
+
+.pill-ring {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex: none;
+}
+
+.pill-ring svg {
+  position: absolute;
+  inset: 0;
+}
+
+.pill-ring-track {
+  fill: none;
+  stroke: color-mix(in srgb, var(--text-primary) 12%, transparent);
+  stroke-width: 3;
+}
+
+.pill-ring-bar {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.pill-check,
+.pill-x {
+  fill: none;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.pill-check {
+  stroke: var(--accent);
+}
+
+.pill-x {
+  stroke: var(--critical);
+}
+
+.pill[data-state="cancelled"] .pill-x {
+  stroke: var(--text-secondary);
+}
+
+.pill-percent {
+  position: relative;
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.pill-text {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.pill-title,
+.pill-sub {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pill-title {
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.pill-sub {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.pill[data-state="error"] .pill-sub {
+  color: var(--critical);
+}
+
+.pill-more {
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  color: var(--text-secondary);
+  background: color-mix(in srgb, var(--text-primary) 8%, transparent);
+}
+
+.pill-cancel {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.pill-cancel:hover {
+  background: color-mix(in srgb, var(--critical) 14%, transparent);
+  color: var(--critical);
+}

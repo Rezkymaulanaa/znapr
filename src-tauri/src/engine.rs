@@ -1,17 +1,15 @@
-//! Menjalankan engine Python (sidecar) dan meneruskan event JSON Lines-nya ke frontend.
-//! Antrean job (maks. 2 paralel) dan pembatalan menyusul di M3 (jobs.rs).
+//! Menjalankan engine Python (sidecar) dan meneruskan event JSON Lines-nya.
 
 use std::io::{BufRead, BufReader, Read, Write};
 use std::path::PathBuf;
 use std::process::{Command, Stdio};
 
 use serde_json::{json, Value};
-use tauri::ipc::Channel;
 
 #[cfg(windows)]
 use std::os::windows::process::CommandExt;
 #[cfg(windows)]
-const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+pub const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
 /// Mode pengembangan: Python di engine/.venv. Bisa diganti lewat ZNAPR_ENGINE_PYTHON.
 #[cfg(debug_assertions)]
@@ -44,15 +42,19 @@ fn engine_command() -> Result<Command, String> {
     Ok(cmd)
 }
 
-/// Jalankan satu perintah engine sampai selesai. Setiap event dikirim ke `on_event`;
-/// nilai kembalian adalah event terakhir (`result` atau `error`).
-pub fn run(request: Value, on_event: Channel<Value>) -> Value {
+/// Jalankan satu perintah engine sampai selesai (memblokir; panggil dari spawn_blocking).
+///
+/// - `on_event` menerima setiap event JSON (started, progress, result, error).
+/// - `on_spawn` menerima PID proses engine, dipakai untuk pembatalan.
+///
+/// Nilai kembalian selalu event akhir `result` atau `error`. Jika engine berhenti tanpa
+/// hasil (crash atau dibunuh karena dibatalkan), folder sementaranya dibersihkan.
+pub fn run(request: &Value, mut on_event: impl FnMut(&Value), on_spawn: impl FnOnce(u32)) -> Value {
     let mut temp_dir: Option<PathBuf> = None;
-    match run_inner(&request, &on_event, &mut temp_dir) {
+    match run_inner(request, &mut on_event, on_spawn, &mut temp_dir) {
         Ok(last) => last,
         Err(detail) => {
             eprintln!("[engine] gagal: {detail}");
-            // Engine crash: bersihkan file sementara; aplikasi utama tetap berjalan (PRD 12).
             if let Some(dir) = temp_dir {
                 let _ = std::fs::remove_dir_all(dir);
             }
@@ -61,7 +63,7 @@ pub fn run(request: Value, on_event: Channel<Value>) -> Value {
                 "code": "ENGINE_FAILED",
                 "message": "Mesin pemroses berhenti tiba-tiba. Coba lagi.",
             });
-            let _ = on_event.send(event.clone());
+            on_event(&event);
             event
         }
     }
@@ -69,7 +71,8 @@ pub fn run(request: Value, on_event: Channel<Value>) -> Value {
 
 fn run_inner(
     request: &Value,
-    on_event: &Channel<Value>,
+    on_event: &mut impl FnMut(&Value),
+    on_spawn: impl FnOnce(u32),
     temp_dir: &mut Option<PathBuf>,
 ) -> Result<Value, String> {
     let mut cmd = engine_command()?;
@@ -82,6 +85,7 @@ fn run_inner(
     cmd.creation_flags(CREATE_NO_WINDOW);
 
     let mut child = cmd.spawn().map_err(|e| format!("tidak bisa menjalankan engine: {e}"))?;
+    on_spawn(child.id());
 
     // Perintah lewat stdin (bebas masalah kutip/escape di argumen); tutup agar engine mulai.
     {
@@ -104,7 +108,7 @@ fn run_inner(
     let stdout = child.stdout.take().ok_or("stdout engine tidak tersedia")?;
     let mut last: Option<Value> = None;
     for line in BufReader::new(stdout).lines() {
-        let line = line.map_err(|e| format!("gagal membaca keluaran engine: {e}"))?;
+        let Ok(line) = line else { break };
         if line.trim().is_empty() {
             continue;
         }
@@ -113,7 +117,7 @@ fn run_inner(
                 if event["type"] == "started" {
                     *temp_dir = event["temp_dir"].as_str().map(PathBuf::from);
                 }
-                let _ = on_event.send(event.clone());
+                on_event(&event);
                 last = Some(event);
             }
             Err(_) => eprintln!("[engine stdout] {line}"),
@@ -130,4 +134,15 @@ fn run_inner(
         Some(event) if event["type"] == "result" || event["type"] == "error" => Ok(event),
         _ => Err(format!("engine berhenti tanpa hasil ({status})")),
     }
+}
+
+/// Hentikan proses engine beserta proses turunannya (Ghostscript, LibreOffice, …).
+pub fn kill_tree(pid: u32) {
+    let mut cmd = Command::new("taskkill");
+    cmd.args(["/PID", &pid.to_string(), "/T", "/F"])
+        .stdout(Stdio::null())
+        .stderr(Stdio::null());
+    #[cfg(windows)]
+    cmd.creation_flags(CREATE_NO_WINDOW);
+    let _ = cmd.status();
 }

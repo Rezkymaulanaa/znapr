@@ -27,6 +27,8 @@ class Job:
     _failures: list[dict] = field(default_factory=list, init=False)
     _stats: dict = field(default_factory=dict, init=False)
     _messages: list[str] = field(default_factory=list, init=False)
+    #: Data tambahan untuk operasi bantu (inspect, thumbnails, preview), ikut di event result.
+    extra: dict = field(default_factory=dict, init=False)
 
     def __post_init__(self) -> None:
         base = Path(tempfile.gettempdir()) / "znapr"
@@ -114,6 +116,7 @@ class Job:
             self.note(f"{ok} dari {len(self.inputs)} berhasil.")
         if self._messages:
             out["message"] = " ".join(self._messages)
+        out.update(self.extra)
         return out
 
 

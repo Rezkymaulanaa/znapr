@@ -10,9 +10,12 @@ import {
   Settings24Regular,
 } from "@fluentui/react-icons";
 import { useAppStore, type Route } from "../lib/store";
-import { runAction } from "../lib/runAction";
+import { startAction } from "../lib/runAction";
+import { useJobSync } from "../lib/jobs";
 import DropWheel from "../components/wheel/DropWheel";
+import InputCard from "../components/cards/InputCard";
 import JobList from "../components/JobList";
+import History from "./History";
 import Settings from "./Settings";
 import "./MainWindow.css";
 
@@ -24,6 +27,8 @@ const NAV: { route: Route; label: string; icon: ReactNode }[] = [
 
 export default function MainWindow() {
   const { route, setRoute, triggerPaused, setTriggerPaused, setDragging } = useAppStore();
+  const notice = useAppStore((s) => s.notice);
+  useJobSync();
 
   // Sinkron dengan tray: navigasi dari menu & status jeda pemicu.
   useEffect(() => {
@@ -93,12 +98,28 @@ export default function MainWindow() {
 
       {/* Roda muncul di halaman mana pun saat file di-drag ke jendela (PRD 7.3). */}
       <DropWheel
-        onAction={(action, files) => {
+        onAction={(action, files, anchor) => {
           setRoute("home");
-          void runAction(action, files);
+          void startAction(files, action, anchor);
         }}
         onDragState={setDragging}
       />
+
+      <InputCard />
+
+      <AnimatePresence>
+        {notice && (
+          <motion.div
+            className="notice glass"
+            role="alert"
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 12 }}
+          >
+            {notice}
+          </motion.div>
+        )}
+      </AnimatePresence>
     </MotionConfig>
   );
 }
@@ -121,18 +142,6 @@ function Home() {
       </div>
 
       <JobList />
-    </>
-  );
-}
-
-function History() {
-  return (
-    <>
-      <header className="page-header">
-        <h2>Riwayat</h2>
-        <p>50 aksi terakhir akan tampil di sini.</p>
-      </header>
-      <div className="glass empty">Riwayat permanen menyusul di M3.</div>
     </>
   );
 }

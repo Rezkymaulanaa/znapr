@@ -1,9 +1,14 @@
-"""ADV-04/05: watermark teks dan nomor halaman (PyMuPDF)."""
+"""ADV-04/05: watermark teks dan nomor halaman (PyMuPDF).
+
+Opsi diparse sekali (`parse_*`), lalu diterapkan per halaman (`stamp_*`), sehingga
+pratinjau di kartu input (ops/helpers.py) memakai kode yang persis sama.
+"""
 
 from __future__ import annotations
 
 import math
 import re
+from dataclasses import dataclass
 from pathlib import Path
 
 import pymupdf
@@ -29,18 +34,25 @@ def _place(page: pymupdf.Page, point: pymupdf.Point, text: str, size: float, col
            angle: float = 0) -> None:
     """Tulis teks di `point` (koordinat tampilan), tetap tegak walau halaman diputar (/Rotate)."""
     p = point * page.derotation_matrix
-    rotate = page.rotation
-    morph = None
-    if angle:
-        morph = (p, pymupdf.Matrix(angle))  # +sudut = miring kiri-bawah ke kanan-atas
+    morph = (p, pymupdf.Matrix(angle)) if angle else None  # +sudut = miring kiri-bawah ke kanan-atas
     page.insert_text(
         p, text, fontname=FONT, fontsize=size, color=color, fill_opacity=opacity,
-        rotate=rotate, morph=morph, overlay=True,
+        rotate=page.rotation, morph=morph, overlay=True,
     )
 
 
-def watermark_pdf(job: Job) -> None:
-    opts = job.options
+# ---------- Watermark ----------
+
+@dataclass
+class WatermarkOpts:
+    text: str
+    opacity: float
+    position: str
+    color: tuple[float, float, float]
+    size: float | None
+
+
+def parse_watermark(opts: dict) -> WatermarkOpts:
     text = opts.get("text")
     if not isinstance(text, str) or not text.strip():
         raise invalid_option("Isi teks watermark.")
@@ -50,37 +62,47 @@ def watermark_pdf(job: Job) -> None:
     position = opts.get("position", "diagonal")
     if position not in ("diagonal", "center", "bottom_right"):
         raise invalid_option("Posisi harus tengah miring, tengah datar, atau pojok kanan bawah.")
-    color = _color(opts.get("color"), "#808080")
-    size_opt = opts.get("size")
-    password = opts.get("password")
-    suffix = suffix_for(job.op, opts)
+    size = opts.get("size")
+    if size is not None and (not isinstance(size, (int, float)) or not 6 <= size <= 300):
+        raise invalid_option("Ukuran teks harus antara 6 dan 300.")
+    return WatermarkOpts(text.strip(), float(opacity), position, _color(opts.get("color"), "#808080"), size)
+
+
+def stamp_watermark(page: pymupdf.Page, o: WatermarkOpts) -> None:
+    r = page.rect
+    if o.position == "bottom_right":
+        size = o.size or max(10, min(r.width, r.height) / 30)
+        width = pymupdf.get_text_length(o.text, fontname=FONT, fontsize=size)
+        margin = 24
+        _place(page, pymupdf.Point(r.x1 - margin - width, r.y1 - margin), o.text, size, o.color, o.opacity)
+        return
+    angle = 45 if o.position == "diagonal" else 0
+    # Ukuran otomatis: teks mengisi ±60% diagonal (miring) atau lebar (datar) halaman.
+    span = math.hypot(r.width, r.height) if angle else r.width
+    size = o.size or min(200, span * 0.6 / max(pymupdf.get_text_length(o.text, FONT, 1), 1))
+    width = pymupdf.get_text_length(o.text, fontname=FONT, fontsize=size)
+    # Titik awal baseline agar pusat teks jatuh di tengah halaman setelah diputar.
+    rad = math.radians(angle)
+    cx, cy = r.x0 + r.width / 2, r.y0 + r.height / 2
+    dx, dy = width / 2, -size * 0.35
+    start = pymupdf.Point(
+        cx - (dx * math.cos(rad) + dy * math.sin(rad)),
+        cy + (dx * math.sin(rad) - dy * math.cos(rad)),
+    )
+    _place(page, start, o.text, size, o.color, o.opacity, angle)
+
+
+def watermark_pdf(job: Job) -> None:
+    o = parse_watermark(job.options)
+    password = job.options.get("password")
+    suffix = suffix_for(job.op, job.options)
 
     def one(src: Path, progress) -> None:
         doc = open_pymupdf(src, password)
         try:
             for i, page in enumerate(doc):
                 progress(i / doc.page_count * 90, f"Halaman {i + 1}/{doc.page_count}")
-                r = page.rect
-                if position == "bottom_right":
-                    size = size_opt or max(10, min(r.width, r.height) / 30)
-                    width = pymupdf.get_text_length(text, fontname=FONT, fontsize=size)
-                    margin = 24
-                    _place(page, pymupdf.Point(r.x1 - margin - width, r.y1 - margin), text, size, color, opacity)
-                    continue
-                angle = 45 if position == "diagonal" else 0
-                # Ukuran otomatis: teks mengisi ±60% diagonal/lebar halaman.
-                span = (r.width**2 + r.height**2) ** 0.5 if angle else r.width
-                size = size_opt or min(200, span * 0.6 / max(pymupdf.get_text_length(text, FONT, 1), 1))
-                width = pymupdf.get_text_length(text, fontname=FONT, fontsize=size)
-                # Titik awal baseline agar pusat teks jatuh di tengah halaman setelah diputar.
-                rad = math.radians(angle)
-                cx, cy = r.x0 + r.width / 2, r.y0 + r.height / 2
-                dx, dy = width / 2, -size * 0.35
-                start = pymupdf.Point(
-                    cx - (dx * math.cos(rad) + dy * math.sin(rad)),
-                    cy + (dx * math.sin(rad) - dy * math.cos(rad)),
-                )
-                _place(page, start, text, size, color, opacity, angle)
+                stamp_watermark(page, o)
             tmp = job.temp(f"{src.stem}{suffix}.pdf")
             save_pymupdf(doc, tmp)
             count = doc.page_count
@@ -93,6 +115,8 @@ def watermark_pdf(job: Job) -> None:
     job.each(one)
 
 
+# ---------- Nomor halaman ----------
+
 FORMATS = {
     "n": "{n}",
     "page_n": "Halaman {n}",
@@ -100,8 +124,26 @@ FORMATS = {
 }
 
 
-def page_numbers(job: Job) -> None:
-    opts = job.options
+@dataclass
+class NumberOpts:
+    position: str
+    fmt: str
+    start_page: int
+    start_number: int
+    size: float
+    color: tuple[float, float, float]
+
+    def label(self, index: int, page_count: int) -> str | None:
+        """Label untuk halaman ke-`index` (0-based), atau None jika tidak diberi nomor."""
+        if index < self.start_page - 1:
+            return None
+        numbered = page_count - self.start_page + 1
+        total = self.start_number + numbered - 1
+        n = self.start_number + index - (self.start_page - 1)
+        return self.fmt.format(n=n, total=total)
+
+
+def parse_numbers(opts: dict) -> NumberOpts:
     position = opts.get("position", "bottom_center")
     if position not in ("bottom_center", "bottom_right", "top_right"):
         raise invalid_option("Posisi harus bawah tengah, bawah kanan, atau atas kanan.")
@@ -115,32 +157,41 @@ def page_numbers(job: Job) -> None:
     if not isinstance(start_number, int) or start_number < 0:
         raise invalid_option("Angka awal harus angka 0 atau lebih.")
     size = opts.get("size", 11)
-    color = _color(opts.get("color"), "#000000")
-    password = opts.get("password")
-    suffix = suffix_for(job.op, opts)
+    if not isinstance(size, (int, float)) or not 6 <= size <= 72:
+        raise invalid_option("Ukuran nomor harus antara 6 dan 72.")
+    return NumberOpts(position, fmt, start_page, start_number, float(size), _color(opts.get("color"), "#000000"))
+
+
+def stamp_number(page: pymupdf.Page, label: str, o: NumberOpts) -> None:
+    r = page.rect
+    width = pymupdf.get_text_length(label, fontname=FONT, fontsize=o.size)
+    margin = 28
+    if o.position == "bottom_center":
+        pt = pymupdf.Point(r.x0 + (r.width - width) / 2, r.y1 - margin)
+    elif o.position == "bottom_right":
+        pt = pymupdf.Point(r.x1 - margin - width, r.y1 - margin)
+    else:
+        pt = pymupdf.Point(r.x1 - margin - width, r.y0 + margin + o.size)
+    _place(page, pt, label, o.size, o.color, 1)
+
+
+def page_numbers(job: Job) -> None:
+    o = parse_numbers(job.options)
+    password = job.options.get("password")
+    suffix = suffix_for(job.op, job.options)
 
     def one(src: Path, progress) -> None:
         doc = open_pymupdf(src, password)
         try:
-            if start_page > doc.page_count:
+            if o.start_page > doc.page_count:
                 raise invalid_option(f"PDF ini hanya punya {doc.page_count} halaman.")
-            numbered = doc.page_count - start_page + 1
-            total = start_number + numbered - 1
-            for idx in range(start_page - 1, doc.page_count):
-                page = doc[idx]
-                n = start_number + idx - (start_page - 1)
+            for idx, page in enumerate(doc):
+                label = o.label(idx, doc.page_count)
+                if label is None:
+                    continue
                 progress(idx / doc.page_count * 90, f"Halaman {idx + 1}/{doc.page_count}")
-                label = fmt.format(n=n, total=total)
-                r = page.rect
-                width = pymupdf.get_text_length(label, fontname=FONT, fontsize=size)
-                margin = 28
-                if position == "bottom_center":
-                    pt = pymupdf.Point(r.x0 + (r.width - width) / 2, r.y1 - margin)
-                elif position == "bottom_right":
-                    pt = pymupdf.Point(r.x1 - margin - width, r.y1 - margin)
-                else:
-                    pt = pymupdf.Point(r.x1 - margin - width, r.y0 + margin + size)
-                _place(page, pt, label, size, color, 1)
+                stamp_number(page, label, o)
+            numbered = doc.page_count - o.start_page + 1
             tmp = job.temp(f"{src.stem}{suffix}.pdf")
             save_pymupdf(doc, tmp)
         finally:

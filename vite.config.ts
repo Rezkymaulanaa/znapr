@@ -8,6 +8,13 @@ const host = process.env.TAURI_DEV_HOST;
 export default defineConfig(() => ({
   plugins: [react()],
 
+  // Dua halaman: jendela utama (index.html) dan pil progres (pill.html).
+  build: {
+    rollupOptions: {
+      input: { main: "index.html", pill: "pill.html" },
+    },
+  },
+
   // Vite options tailored for Tauri development and only applied in `tauri dev` or `tauri build`
   //
   // 1. prevent Vite from obscuring rust errors

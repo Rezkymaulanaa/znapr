@@ -1,44 +1,65 @@
 import { create } from "zustand";
-import type { Failure } from "./engine";
+import type { Action } from "./actions";
+import type { FileInfo } from "./engine";
+import type { JobInfo } from "./jobs";
 
 export type Route = "home" | "history" | "settings";
 
-export type JobStatus = "running" | "done" | "error" | "needs-input";
-
-export interface Job {
-  id: string;
-  title: string;
-  status: JobStatus;
-  percent: number;
-  message: string;
-  outputs: string[];
-  stats?: Record<string, number>;
-  failures?: Failure[];
-  startedAt: number;
+/** Kartu input yang sedang terbuka (PRD 9.5). */
+export interface CardState {
+  action: Action;
+  files: string[];
+  /** Info file dari engine `inspect` (jumlah halaman, terkunci). */
+  info: FileInfo[];
+  /** Perlu password untuk membuka PDF terkunci sebelum aksi dijalankan. */
+  needsPassword: boolean;
+  /** Titik asal animasi kartu (posisi drop di jendela, px CSS). */
+  anchor: { x: number; y: number };
 }
 
 interface AppState {
   route: Route;
   triggerPaused: boolean;
   dragging: boolean;
-  jobs: Job[];
+  jobs: JobInfo[];
+  card: CardState | null;
+  notice: string | null;
   setRoute: (route: Route) => void;
   setTriggerPaused: (paused: boolean) => void;
   setDragging: (dragging: boolean) => void;
-  addJob: (job: Job) => void;
-  updateJob: (id: string, patch: Partial<Job>) => void;
-  clearFinished: () => void;
+  setJobs: (jobs: JobInfo[]) => void;
+  upsertJob: (job: JobInfo) => void;
+  openCard: (card: CardState) => void;
+  closeCard: () => void;
+  showNotice: (message: string) => void;
 }
+
+let noticeTimer: number | undefined;
 
 export const useAppStore = create<AppState>((set) => ({
   route: "home",
   triggerPaused: false,
   dragging: false,
   jobs: [],
+  card: null,
+  notice: null,
   setRoute: (route) => set({ route }),
   setTriggerPaused: (triggerPaused) => set({ triggerPaused }),
   setDragging: (dragging) => set({ dragging }),
-  addJob: (job) => set((s) => ({ jobs: [job, ...s.jobs].slice(0, 50) })),
-  updateJob: (id, patch) => set((s) => ({ jobs: s.jobs.map((j) => (j.id === id ? { ...j, ...patch } : j)) })),
-  clearFinished: () => set((s) => ({ jobs: s.jobs.filter((j) => j.status === "running") })),
+  setJobs: (jobs) => set({ jobs }),
+  upsertJob: (job) =>
+    set((s) => {
+      const i = s.jobs.findIndex((j) => j.id === job.id);
+      if (i < 0) return { jobs: [...s.jobs, job] };
+      const jobs = s.jobs.slice();
+      jobs[i] = job;
+      return { jobs };
+    }),
+  openCard: (card) => set({ card }),
+  closeCard: () => set({ card: null }),
+  showNotice: (notice) => {
+    window.clearTimeout(noticeTimer);
+    set({ notice });
+    noticeTimer = window.setTimeout(() => set({ notice: null }), 4500);
+  },
 }));

@@ -57,8 +57,8 @@ engine/         Engine pemrosesan Python (sidecar)
 
 - [x] M0: Fondasi (scaffold, token desain, tray & menu)
 - [x] M1: Engine Python + pytest
-- [ ] M2: Roda di jendela cadangan
-- [ ] M3: Kartu input & job
+- [x] M2: Roda di jendela cadangan
+- [x] M3: Kartu input & job
 - [ ] M4: Pemicu global dari Explorer
 - [ ] M5: Dependensi (Office, LibreOffice, Tesseract)
 - [ ] M6: Pengaturan & poles

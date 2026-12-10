@@ -6,8 +6,8 @@ import { clampCenter, hitTest, type Hit } from "./geometry";
 import Wheel, { DWELL_MS } from "./Wheel";
 
 interface DropWheelProps {
-  /** Dipanggil saat file dilepas di irisan aksi yang aktif. */
-  onAction: (action: Action, files: string[]) => void;
+  /** Dipanggil saat file dilepas di irisan aksi yang aktif; `anchor` = titik drop (px CSS jendela). */
+  onAction: (action: Action, files: string[], anchor: { x: number; y: number }) => void;
   /** Status drag untuk area drop di halaman (hover highlight). */
   onDragState?: (dragging: boolean) => void;
 }
@@ -151,7 +151,7 @@ export default function DropWheel({ onAction, onDragState }: DropWheelProps) {
         setExit("drop");
         window.setTimeout(() => {
           reset();
-          onActionRef.current(action, s.files);
+          onActionRef.current(action, s.files, { x: s.center.x + local.x, y: s.center.y + local.y });
         }, 180);
       }
     });

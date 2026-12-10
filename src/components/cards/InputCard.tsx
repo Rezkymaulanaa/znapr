@@ -1,0 +1,250 @@
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import { byName } from "../../lib/actions";
+import { inspectFiles } from "../../lib/engine";
+import { fileNameOf } from "../../lib/fileTypes";
+import { submitAction } from "../../lib/runAction";
+import { useAppStore, type CardState } from "../../lib/store";
+import { ColorSwatches, NumberField, Segmented, Slider, TextField } from "./fields";
+import OrderList from "./OrderList";
+import Preview from "./Preview";
+import { initialValues, PASSWORD_FIELD, SPECS, validate, type Field, type Values } from "./specs";
+import "./cards.css";
+
+const CARD_W = 320;
+const MAX_PASSWORD_ATTEMPTS = 3;
+
+/** Kartu kaca untuk aksi yang butuh input (PRD 7.1 langkah 5, 9.5). */
+export default function InputCard() {
+  const card = useAppStore((s) => s.card);
+  return (
+    <AnimatePresence>
+      {card && <CardView key={`${card.action.id}:${card.files.join("|")}`} card={card} />}
+    </AnimatePresence>
+  );
+}
+
+function CardView({ card }: { card: CardState }) {
+  const { closeCard, showNotice } = useAppStore.getState();
+  const spec = SPECS[card.action.id] ?? { fields: [] };
+  const passwordFirst = card.needsPassword && card.action.id !== "unlock_pdf";
+  const fields: Field[] = passwordFirst ? [PASSWORD_FIELD, ...spec.fields] : spec.fields;
+
+  const [values, setValues] = useState<Values>(() => initialValues(fields));
+  const [order, setOrder] = useState<string[]>(() => byName(card.files));
+  const [touched, setTouched] = useState<Set<string>>(new Set());
+  const [submitted, setSubmitted] = useState(false);
+  const [attempts, setAttempts] = useState(0);
+  const [passwordError, setPasswordError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const pages = card.info.map((i) => i.pages).filter((n): n is number => typeof n === "number");
+  const ctx = { files: card.files, info: card.info, pageCount: pages.length ? Math.min(...pages) : undefined };
+  const errors = validate(fields, values, ctx);
+  if (passwordError) errors.password = passwordError;
+  const shownError = (key: string) => (submitted || touched.has(key) ? errors[key] : undefined);
+
+  const set = (key: string, value: string | number) => {
+    setValues((v) => ({ ...v, [key]: value }));
+    setTouched((t) => new Set(t).add(key));
+    if (key === "password") setPasswordError(null);
+  };
+
+  // ---------- posisi: muncul dari titik drop, tetap di dalam jendela ----------
+  const ref = useRef<HTMLFormElement>(null);
+  const [pos, setPos] = useState({ left: 0, top: 0 });
+  useLayoutEffect(() => {
+    const h = ref.current?.offsetHeight ?? 300;
+    setPos({
+      left: Math.min(Math.max(card.anchor.x - CARD_W / 2, 16), window.innerWidth - CARD_W - 16),
+      top: Math.min(Math.max(card.anchor.y - 48, 16), Math.max(16, window.innerHeight - h - 16)),
+    });
+  }, [card.anchor.x, card.anchor.y]);
+
+  // Fokus otomatis ke kontrol pertama (PRD 9.5).
+  useEffect(() => {
+    const el = ref.current?.querySelector<HTMLElement>(
+      'input:not([type="hidden"]), [role="radio"][tabindex="0"], .order-buttons button:not(:disabled)',
+    );
+    el?.focus();
+  }, []);
+
+  const options = (): Record<string, unknown> => {
+    const base = spec.toOptions ? spec.toOptions(values) : { ...values };
+    delete (base as Values).password;
+    const pw = values.password;
+    return pw ? { ...base, password: pw } : base;
+  };
+
+  const submit = async () => {
+    if (busy) return;
+    setSubmitted(true);
+    const invalid = Object.keys(errors);
+    if (invalid.length) {
+      ref.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+      return;
+    }
+
+    // Cek password lebih dulu supaya salah ketik tidak jadi job gagal (PRD 12: salah 3x → batal).
+    const lockedPaths = card.info.filter((i) => i.password_ok === false).map((i) => i.path);
+    if (values.password && lockedPaths.length) {
+      setBusy(true);
+      const check = await inspectFiles(lockedPaths, String(values.password));
+      setBusy(false);
+      if (check && check.some((i) => i.password_ok === false)) {
+        const used = attempts + 1;
+        setAttempts(used);
+        if (used >= MAX_PASSWORD_ATTEMPTS) {
+          closeCard();
+          showNotice("Password salah 3 kali. Aksi dibatalkan.");
+          return;
+        }
+        setPasswordError(`Password salah. Sisa ${MAX_PASSWORD_ATTEMPTS - used} percobaan.`);
+        ref.current?.querySelector<HTMLInputElement>('input[type="password"]')?.select();
+        return;
+      }
+    }
+
+    const hasOrder = fields.some((f) => f.kind === "order");
+    closeCard();
+    await submitAction(card.action, hasOrder ? order : card.files, options());
+  };
+
+  const onKeyDown = (e: KeyboardEvent<HTMLFormElement>) => {
+    if (e.key === "Escape") {
+      e.preventDefault();
+      closeCard();
+    } else if (e.key === "Enter" && (e.target as HTMLElement).tagName === "BUTTON") {
+      // Enter = Proses, juga saat fokus di segmented control / tombol urutan.
+      const btn = e.target as HTMLButtonElement;
+      if (btn.type !== "submit") {
+        e.preventDefault();
+        void submit();
+      }
+    }
+  };
+
+  const Icon = card.action.icon;
+  const who = card.files.length === 1 ? fileNameOf(card.files[0]) : `${card.files.length} file`;
+  const previewFile = card.files[0];
+
+  return (
+    <>
+      <motion.div
+        className="card-scrim"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        transition={{ duration: 0.15 }}
+        onClick={closeCard}
+      />
+      <motion.form
+        ref={ref}
+        className="input-card glass"
+        role="dialog"
+        aria-modal="true"
+        aria-label={card.action.label}
+        style={{
+          left: pos.left,
+          top: pos.top,
+          width: CARD_W,
+          transformOrigin: `${card.anchor.x - pos.left}px ${card.anchor.y - pos.top}px`,
+        }}
+        initial={{ opacity: 0, scale: 0.3 }}
+        animate={{ opacity: 1, scale: 1 }}
+        exit={{ opacity: 0, scale: 0.92, transition: { duration: 0.12 } }}
+        transition={{ type: "spring", stiffness: 380, damping: 32 }}
+        onKeyDown={onKeyDown}
+        onSubmit={(e) => {
+          e.preventDefault();
+          void submit();
+        }}
+      >
+        <header className="card-header">
+          <span className="card-icon">
+            <Icon />
+          </span>
+          <div>
+            <h2>{card.action.label}</h2>
+            <p title={card.files.join("\n")}>{who}</p>
+          </div>
+        </header>
+
+        <div className="card-body">
+          {fields.map((f) => {
+            if ("showIf" in f && f.showIf && !f.showIf(values)) return null;
+            switch (f.kind) {
+              case "segmented":
+                return (
+                  <Segmented key={f.key} label={f.label} value={String(values[f.key])} options={f.options} onChange={(v) => set(f.key, v)} />
+                );
+              case "text":
+                return (
+                  <TextField
+                    key={f.key}
+                    label={f.label}
+                    value={String(values[f.key] ?? "")}
+                    placeholder={f.placeholder}
+                    password={f.password}
+                    error={shownError(f.key)}
+                    onChange={(v) => set(f.key, v)}
+                  />
+                );
+              case "number":
+                return (
+                  <NumberField
+                    key={f.key}
+                    label={f.label}
+                    value={values[f.key]}
+                    min={f.min}
+                    max={f.max?.(ctx)}
+                    suffix={f.suffix}
+                    error={shownError(f.key)}
+                    onChange={(v) => set(f.key, v)}
+                  />
+                );
+              case "slider":
+                return (
+                  <Slider
+                    key={f.key}
+                    label={f.label}
+                    value={Number(values[f.key])}
+                    min={f.min}
+                    max={f.max}
+                    step={f.step}
+                    format={f.format}
+                    onChange={(v) => set(f.key, v)}
+                  />
+                );
+              case "color":
+                return <ColorSwatches key={f.key} label={f.label} value={String(values[f.key])} options={f.options} onChange={(v) => set(f.key, v)} />;
+              case "order":
+                return <OrderList key="order" label={f.label} items={order} onChange={setOrder} password={values.password ? String(values.password) : undefined} />;
+              case "preview":
+                return (
+                  <Preview
+                    key="preview"
+                    of={f.of}
+                    file={previewFile}
+                    options={spec.toOptions ? spec.toOptions(values) : values}
+                    valid={Object.keys(errors).length === 0}
+                    password={values.password ? String(values.password) : undefined}
+                  />
+                );
+            }
+          })}
+        </div>
+
+        <footer className="card-footer">
+          <span className="card-keys">Enter = Proses · Esc = Batal</span>
+          <button type="button" className="btn" onClick={closeCard}>
+            Batal
+          </button>
+          <button type="submit" className="btn btn-accent" disabled={busy}>
+            {busy ? "Memeriksa…" : (spec.submitLabel ?? "Proses")}
+          </button>
+        </footer>
+      </motion.form>
+    </>
+  );
+}

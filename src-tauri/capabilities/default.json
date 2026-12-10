@@ -1,8 +1,11 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Capability for the main window",
-  "windows": ["main"],
+  "description": "Izin untuk jendela utama dan pil progres",
+  "windows": [
+    "main",
+    "pill"
+  ],
   "permissions": [
     "core:default",
     "opener:default"

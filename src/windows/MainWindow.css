@@ -203,3 +203,23 @@
   text-align: center;
   color: var(--text-secondary);
 }
+
+.page-header-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+/* Pesan singkat (mis. password salah 3x) di bawah tengah jendela. */
+.notice {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  z-index: 70;
+  translate: -50% 0;
+  max-width: min(480px, calc(100vw - 32px));
+  padding: 10px 16px;
+  font-size: 13px;
+  border-left: 3px solid var(--critical);
+}

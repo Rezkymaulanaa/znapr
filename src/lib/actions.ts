@@ -48,7 +48,7 @@ export interface Action {
   description: string;
   icon: Icon;
   input: InputNeed;
-  /** Susun satu atau lebih perintah engine dengan opsi default. */
+  /** Susun satu atau lebih perintah engine dengan opsi default. `files` sudah dalam urutan akhir. */
   plan: (files: string[]) => EngineRequest[];
 }
 
@@ -116,7 +116,7 @@ const A = {
   merge: {
     id: "merge_pdf", label: "Merge", icon: Merge24Regular, input: "optional",
     description: "Gabungkan PDF menjadi satu file",
-    plan: (files) => [{ op: "merge_pdf", inputs: byName(files) }],
+    plan: (files) => [{ op: "merge_pdf", inputs: files }],
   },
   toWord: {
     id: "pdf_to_word", label: "Word", icon: DocumentText24Regular, input: "none",
@@ -161,12 +161,12 @@ const A = {
   combine: {
     id: "combine_to_pdf", label: "Gabung PDF", icon: DocumentMultiple24Regular, input: "optional",
     description: "Gabungkan semua file menjadi satu PDF",
-    plan: (files) => [{ op: "combine_to_pdf", inputs: byName(files) }],
+    plan: (files) => [{ op: "combine_to_pdf", inputs: files }],
   },
   imagesToPdf: {
     id: "images_to_pdf", label: "Ke PDF", icon: DocumentPdf24Regular, input: "optional",
     description: "Gambar jadi PDF, satu gambar per halaman",
-    plan: (files) => [{ op: "images_to_pdf", inputs: byName(files), options: { page_size: "fit" } }],
+    plan: (files) => [{ op: "images_to_pdf", inputs: files, options: { page_size: "fit" } }],
   },
   compressImage: {
     id: "compress_image", label: "Kompres", icon: ArrowMinimize24Regular, input: "optional",
