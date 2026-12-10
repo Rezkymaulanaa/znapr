@@ -1,0 +1,126 @@
+.jobs {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.jobs-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.jobs-header h3 {
+  font-size: 16px;
+}
+
+.link-button {
+  border: 0;
+  background: none;
+  color: var(--accent);
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.job-list {
+  list-style: none;
+  margin: 0;
+  padding: 6px;
+}
+
+.job {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+}
+
+.job + .job {
+  border-top: 1px solid color-mix(in srgb, var(--text-primary) 6%, transparent);
+}
+
+.job-status {
+  display: flex;
+  padding-top: 1px;
+  color: var(--text-secondary);
+}
+
+.job[data-status="done"] .job-status {
+  color: var(--accent);
+}
+
+.job[data-status="error"] .job-status {
+  color: var(--critical);
+}
+
+.job-spin {
+  animation: job-spin 1s linear infinite;
+}
+
+@keyframes job-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.job-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.job-title {
+  font-weight: 600;
+}
+
+.job-message {
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.job[data-status="error"] .job-message {
+  color: var(--critical);
+  white-space: normal;
+}
+
+.job-progress {
+  height: 4px;
+  margin-top: 8px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--text-primary) 8%, transparent);
+  overflow: hidden;
+}
+
+.job-progress-bar {
+  height: 100%;
+  border-radius: 2px;
+  background: var(--accent);
+}
+
+.job-failures {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  font-size: 12px;
+  color: var(--critical);
+}
+
+.job-action {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--text-primary) 6%, transparent);
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.job-action:hover {
+  background: color-mix(in srgb, var(--text-primary) 10%, transparent);
+}

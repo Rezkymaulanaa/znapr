@@ -1,21 +1,18 @@
-import { useEffect, useState, type ReactNode } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { useEffect, type ReactNode } from "react";
+import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import { getCurrentWebview } from "@tauri-apps/api/webview";
 import {
   ArrowDownload48Regular,
-  Document24Regular,
-  DocumentPdf24Regular,
-  DocumentText24Regular,
   History24Regular,
   Home24Regular,
-  Image24Regular,
   PauseCircle20Regular,
   Settings24Regular,
 } from "@fluentui/react-icons";
 import { useAppStore, type Route } from "../lib/store";
-import { fileNameOf, kindOf, type FileKind } from "../lib/fileTypes";
+import { runAction } from "../lib/runAction";
+import DropWheel from "../components/wheel/DropWheel";
+import JobList from "../components/JobList";
 import Settings from "./Settings";
 import "./MainWindow.css";
 
@@ -25,22 +22,8 @@ const NAV: { route: Route; label: string; icon: ReactNode }[] = [
   { route: "settings", label: "Pengaturan", icon: <Settings24Regular /> },
 ];
 
-const KIND_ICON: Record<FileKind, ReactNode> = {
-  pdf: <DocumentPdf24Regular />,
-  office: <DocumentText24Regular />,
-  image: <Image24Regular />,
-  unsupported: <Document24Regular />,
-};
-
-const KIND_LABEL: Record<FileKind, string> = {
-  pdf: "PDF",
-  office: "Dokumen Office",
-  image: "Gambar",
-  unsupported: "Belum didukung",
-};
-
 export default function MainWindow() {
-  const { route, setRoute, triggerPaused, setTriggerPaused } = useAppStore();
+  const { route, setRoute, triggerPaused, setTriggerPaused, setDragging } = useAppStore();
 
   // Sinkron dengan tray: navigasi dari menu & status jeda pemicu.
   useEffect(() => {
@@ -54,114 +37,90 @@ export default function MainWindow() {
   }, [setRoute, setTriggerPaused]);
 
   return (
-    <div className="app">
-      <nav className="sidebar">
-        <div className="brand">
-          <span className="brand-mark" aria-hidden />
-          <div>
-            <h1>Znapr</h1>
-            <p>drag, spin, done.</p>
+    // Hormati "Efek animasi" Windows / prefers-reduced-motion (PRD 9.4).
+    <MotionConfig reducedMotion="user">
+      <div className="app">
+        <nav className="sidebar">
+          <div className="brand">
+            <span className="brand-mark" aria-hidden />
+            <div>
+              <h1>Znapr</h1>
+              <p>drag, spin, done.</p>
+            </div>
           </div>
-        </div>
-        {NAV.map((item) => (
-          <button
-            key={item.route}
-            className="nav-item"
-            aria-current={route === item.route ? "page" : undefined}
-            onClick={() => setRoute(item.route)}
-          >
-            {route === item.route && (
-              <motion.span
-                layoutId="nav-pill"
-                className="nav-pill"
-                transition={{ type: "spring", stiffness: 420, damping: 30 }}
-              />
-            )}
-            {item.icon}
-            <span>{item.label}</span>
-          </button>
-        ))}
-        {triggerPaused && (
-          <div className="paused-badge" role="status">
-            <PauseCircle20Regular /> Pemicu dijeda
-          </div>
-        )}
-      </nav>
+          {NAV.map((item) => (
+            <button
+              key={item.route}
+              className="nav-item"
+              aria-current={route === item.route ? "page" : undefined}
+              onClick={() => setRoute(item.route)}
+            >
+              {route === item.route && (
+                <motion.span
+                  layoutId="nav-pill"
+                  className="nav-pill"
+                  transition={{ type: "spring", stiffness: 420, damping: 30 }}
+                />
+              )}
+              {item.icon}
+              <span>{item.label}</span>
+            </button>
+          ))}
+          {triggerPaused && (
+            <div className="paused-badge" role="status">
+              <PauseCircle20Regular /> Pemicu dijeda
+            </div>
+          )}
+        </nav>
 
-      <main className="content">
-        <AnimatePresence mode="wait">
-          <motion.section
-            key={route}
-            className="page"
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            transition={{ duration: 0.16 }}
-          >
-            {route === "home" && <Home />}
-            {route === "history" && <History />}
-            {route === "settings" && <Settings />}
-          </motion.section>
-        </AnimatePresence>
-      </main>
-    </div>
+        <main className="content">
+          <AnimatePresence mode="wait">
+            <motion.section
+              key={route}
+              className="page"
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.16 }}
+            >
+              {route === "home" && <Home />}
+              {route === "history" && <History />}
+              {route === "settings" && <Settings />}
+            </motion.section>
+          </AnimatePresence>
+        </main>
+      </div>
+
+      {/* Roda muncul di halaman mana pun saat file di-drag ke jendela (PRD 7.3). */}
+      <DropWheel
+        onAction={(action, files) => {
+          setRoute("home");
+          void runAction(action, files);
+        }}
+        onDragState={setDragging}
+      />
+    </MotionConfig>
   );
 }
 
-/** Area drop cadangan (PRD 7.3). Roda menyusul di M2; untuk sekarang tampilkan file yang dikenali. */
+/** Area drop cadangan (PRD 7.3) + job yang sedang/baru selesai. */
 function Home() {
-  const [hovering, setHovering] = useState(false);
-  const [files, setFiles] = useState<string[]>([]);
-
-  useEffect(() => {
-    const off = getCurrentWebview().onDragDropEvent((e) => {
-      const p = e.payload;
-      if (p.type === "enter" || p.type === "over") setHovering(true);
-      else if (p.type === "leave") setHovering(false);
-      else if (p.type === "drop") {
-        setHovering(false);
-        setFiles(p.paths);
-      }
-    });
-    return () => {
-      off.then((f) => f());
-    };
-  }, []);
+  const dragging = useAppStore((s) => s.dragging);
 
   return (
     <>
       <header className="page-header">
         <h2>Beranda</h2>
-        <p>Drag file ke sini, atau drag dari Explorer sambil menahan Ctrl.</p>
+        <p>Drag file ke jendela ini, lalu lepaskan di aksi yang diinginkan pada roda.</p>
       </header>
 
-      <motion.div
-        className="glass dropzone"
-        data-hover={hovering}
-        animate={{ scale: hovering ? 1.015 : 1 }}
-        transition={{ type: "spring", stiffness: 420, damping: 30 }}
-      >
+      <div className="glass dropzone" data-hover={dragging}>
         <ArrowDownload48Regular className="dropzone-icon" />
-        <h3>{hovering ? "Lepaskan untuk memilih aksi" : "Lepas file di sini"}</h3>
-        <p>PDF, dokumen Office, dan gambar. Semua diproses di perangkat ini.</p>
-      </motion.div>
+        <h3>{dragging ? "Pilih aksi di roda" : "Drag file ke sini"}</h3>
+        <p>PDF, dokumen Office, dan gambar. Semua diproses di perangkat ini, tanpa internet.</p>
+      </div>
 
-      {files.length > 0 && (
-        <ul className="glass file-list">
-          {files.map((path) => {
-            const kind = kindOf(path);
-            return (
-              <li key={path} data-kind={kind}>
-                {KIND_ICON[kind]}
-                <span className="file-name" title={path}>
-                  {fileNameOf(path)}
-                </span>
-                <span className="file-kind">{KIND_LABEL[kind]}</span>
-              </li>
-            );
-          })}
-        </ul>
-      )}
+      <JobList />
     </>
   );
 }
@@ -173,7 +132,7 @@ function History() {
         <h2>Riwayat</h2>
         <p>50 aksi terakhir akan tampil di sini.</p>
       </header>
-      <div className="glass empty">Belum ada aksi.</div>
+      <div className="glass empty">Riwayat permanen menyusul di M3.</div>
     </>
   );
 }
