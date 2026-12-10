@@ -1,0 +1,54 @@
+# Znapr
+
+*drag, spin, done.*
+
+Alat file ala iLovePDF yang muncul langsung dari File Explorer: drag file sambil menahan **Ctrl**, pilih aksi di roda radial, selesai. Semua diproses **lokal dan offline**, dan file asli tidak pernah ditimpa. Spesifikasi lengkap ada di [PRD.md](PRD.md).
+
+## Stack
+
+- Tauri v2 (Rust) untuk tray, hook global, dan antrean job
+- React + TypeScript + Vite, Framer Motion, Zustand, Fluent UI System Icons
+- Engine Python 3.14 sebagai sidecar: pikepdf, PyMuPDF, Pillow, pdf2docx, img2pdf, dan Ghostscript
+
+## Kebutuhan pengembangan (Windows 10/11)
+
+| Alat | Versi yang dipakai |
+|---|---|
+| Node.js | 24 LTS |
+| Rust (toolchain MSVC) | stable |
+| Visual Studio Build Tools | workload "Desktop development with C++" |
+| Python | 3.14 |
+| Ghostscript | 10.x, 64-bit (`gswin64c` ada di PATH) |
+| WebView2 Runtime | sudah bawaan Windows 11 |
+
+## Menjalankan
+
+```powershell
+npm install
+npm run tauri dev
+```
+
+Aplikasi berjalan di tray. Menutup jendela hanya menyembunyikannya; pakai menu tray → **Keluar** untuk berhenti.
+
+## Struktur
+
+```
+src/            Frontend React (windows/, components/, lib/, styles/)
+src-tauri/      Backend Rust (tray, hook, overlay, job queue)
+engine/         Engine pemrosesan Python (sidecar)
+```
+
+## Status
+
+- [x] M0: Fondasi (scaffold, token desain, tray & menu)
+- [ ] M1: Engine Python + pytest
+- [ ] M2: Roda di jendela cadangan
+- [ ] M3: Kartu input & job
+- [ ] M4: Pemicu global dari Explorer
+- [ ] M5: Dependensi (Office, LibreOffice, Tesseract)
+- [ ] M6: Pengaturan & poles
+- [ ] M7: Rilis
+
+## Lisensi
+
+Ghostscript dan PyMuPDF berlisensi AGPL-3.0; lihat PRD Bagian 18.

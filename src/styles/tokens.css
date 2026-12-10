@@ -1,0 +1,89 @@
+/*
+ * Token desain "Kaca ala Windows 11" — PRD Bagian 9.2.
+ * Tema mengikuti Windows lewat prefers-color-scheme; bisa dikunci dengan
+ * <html data-theme="light|dark"> (dipakai Pengaturan di M6).
+ * Aksen asli dibaca dari registry AccentColor (M6); di sini nilai cadangan.
+ */
+
+:root {
+  color-scheme: light;
+
+  --glass-surface: rgba(255, 255, 255, 0.62);
+  --glass-surface-solid: rgba(255, 255, 255, 0.92); /* cadangan GPU lemah */
+  --glass-blur: blur(28px) saturate(160%);
+  --glass-border: rgba(255, 255, 255, 0.55);
+  --glass-shadow: 0 16px 48px rgba(0, 0, 0, 0.18);
+
+  --text-primary: #1b1b1b;
+  --text-secondary: rgba(0, 0, 0, 0.6);
+
+  --accent: #0067c0;
+  --accent-soft: color-mix(in srgb, var(--accent) 18%, transparent);
+  --critical: #c42b1c;
+
+  --disabled-opacity: 0.35;
+  --radius-card: 12px;
+
+  --font-display: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  --font-text: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+
+  /* Latar jendela utama (bukan bagian tabel 9.2; memberi kaca sesuatu untuk di-blur). */
+  --app-bg: #f3f3f3;
+  --app-bg-glow-1: rgba(0, 103, 192, 0.16);
+  --app-bg-glow-2: rgba(135, 100, 230, 0.12);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+
+    --glass-surface: rgba(32, 32, 32, 0.58);
+    --glass-surface-solid: rgba(32, 32, 32, 0.92);
+    --glass-border: rgba(255, 255, 255, 0.1);
+    --glass-shadow: 0 16px 48px rgba(0, 0, 0, 0.45);
+
+    --text-primary: #ffffff;
+    --text-secondary: rgba(255, 255, 255, 0.7);
+
+    --accent: #4cc2ff;
+
+    --app-bg: #1c1c1c;
+    --app-bg-glow-1: rgba(76, 194, 255, 0.14);
+    --app-bg-glow-2: rgba(135, 100, 230, 0.12);
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --glass-surface: rgba(32, 32, 32, 0.58);
+  --glass-surface-solid: rgba(32, 32, 32, 0.92);
+  --glass-border: rgba(255, 255, 255, 0.1);
+  --glass-shadow: 0 16px 48px rgba(0, 0, 0, 0.45);
+
+  --text-primary: #ffffff;
+  --text-secondary: rgba(255, 255, 255, 0.7);
+
+  --accent: #4cc2ff;
+
+  --app-bg: #1c1c1c;
+  --app-bg-glow-1: rgba(76, 194, 255, 0.14);
+  --app-bg-glow-2: rgba(135, 100, 230, 0.12);
+}
+
+/* Permukaan kaca standar: roda, kartu input, pil progres, panel. */
+.glass {
+  background: var(--glass-surface);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  box-shadow:
+    inset 0 0 0 1px var(--glass-border),
+    var(--glass-shadow);
+  border-radius: var(--radius-card);
+}
+
+@supports not (backdrop-filter: blur(1px)) {
+  .glass {
+    background: var(--glass-surface-solid);
+  }
+}
