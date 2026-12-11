@@ -50,6 +50,10 @@ pub struct JobInfo {
     pub error_code: Option<String>,
     pub created_at: u64,
     pub finished_at: Option<u64>,
+    /// Perintah engine asli, untuk diulang (mis. simpan ke Documents\Znapr). Tidak dikirim ke UI
+    /// karena bisa berisi password.
+    #[serde(skip)]
+    pub request: Value,
 }
 
 #[derive(Default)]
@@ -161,6 +165,7 @@ pub fn enqueue_job(app: AppHandle, title: String, action: String, request: Value
             error_code: None,
             created_at: now_ms(),
             finished_at: None,
+            request: request.clone(),
         };
         st.jobs.push(job.clone());
         job
@@ -236,7 +241,8 @@ fn finish(app: &AppHandle, id: &str, event: Value) {
                 .unwrap_or_default();
             j.stats = event["stats"].clone();
             j.failures = event["failures"].clone();
-            j.message = event["message"].as_str().unwrap_or("Selesai").to_string();
+            // Kosong = selesai tanpa catatan; UI & notifikasi menampilkan teks "Selesai" sendiri.
+            j.message = event["message"].as_str().unwrap_or("").to_string();
         } else {
             j.status = Status::Error;
             j.error_code = event["code"].as_str().map(String::from);
@@ -301,12 +307,22 @@ pub fn format_bytes(bytes: u64) -> String {
 fn notify_result(app: &AppHandle, job: &JobInfo) {
     let has_failures = job.failures.as_array().is_some_and(|f| !f.is_empty());
     if job.status == Status::Error {
-        notify::show(
-            app,
-            &format!("Gagal — {}", job.title),
-            &job.message,
-            notify::Buttons::Details,
-        );
+        if job.error_code.as_deref() == Some("WRITE_FAILED") {
+            // PRD 12: disk penuh / folder tanpa izin tulis → tawarkan simpan ke Documents\Znapr.
+            notify::show(
+                app,
+                &crate::i18n::t(app, "job.write_failed_title"),
+                &job.message,
+                notify::Buttons::RetryToDocuments(job.id.clone()),
+            );
+        } else {
+            notify::show(
+                app,
+                &crate::i18n::tf(app, "job.failed", &[("title", &job.title)]),
+                &job.message,
+                notify::Buttons::Details,
+            );
+        }
         return;
     }
     let Some(first) = job.outputs.first() else {
@@ -314,34 +330,48 @@ fn notify_result(app: &AppHandle, job: &JobInfo) {
     };
     let mut body = file_name(first).to_string();
     if job.outputs.len() > 1 {
-        body.push_str(&format!(" dan {} file lain", job.outputs.len() - 1));
+        let n = (job.outputs.len() - 1).to_string();
+        body.push_str(&crate::i18n::tf(app, "job.and_more", &[("n", &n)]));
     }
     if let (Some(before), Some(after)) = (
         job.stats["before_bytes"].as_u64(),
         job.stats["after_bytes"].as_u64(),
     ) && before != after
     {
-        body.push_str(&format!(
-            " (dari {} jadi {})",
-            format_bytes(before),
-            format_bytes(after)
-        ));
+        let (before, after) = (format_bytes(before), format_bytes(after));
+        body.push_str(&crate::i18n::tf(app, "job.size", &[("before", &before), ("after", &after)]));
     }
     if has_failures {
         notify::show(app, &job.message, &body, notify::Buttons::Details);
     } else {
-        let extra = if job.message != "Selesai" && !job.message.is_empty() {
-            format!("\n{}", job.message)
-        } else {
+        let extra = if job.message.is_empty() {
             String::new()
+        } else {
+            format!("\n{}", job.message)
         };
         notify::show(
             app,
-            "Selesai",
+            &crate::i18n::t(app, "job.done"),
             &format!("{body}{extra}"),
             notify::Buttons::File(first.clone()),
         );
     }
+}
+
+/// Ulangi job yang gagal disimpan, dengan hasil di Documents\Znapr (PRD 12).
+pub fn retry_to_documents(app: &AppHandle, id: &str) {
+    let jobs = app.state::<Jobs>();
+    let Some(job) = jobs.state.lock().unwrap().jobs.iter().find(|j| j.id == id).cloned() else {
+        return;
+    };
+    let mut request = job.request.clone();
+    request["output_dir"] = Value::String(crate::settings::default_output_dir());
+    enqueue_job(app.clone(), job.title, job.action, request);
+}
+
+#[tauri::command]
+pub fn retry_job_documents(app: AppHandle, id: String) {
+    retry_to_documents(&app, &id);
 }
 
 /// Batalkan job: yang masih antre langsung dilewati; yang berjalan dihentikan prosesnya.

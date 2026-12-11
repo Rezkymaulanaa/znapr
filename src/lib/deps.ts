@@ -1,6 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import type { Action } from "./actions";
 import { extensionOf, kindOf } from "./fileTypes";
+import type { Settings } from "./settings";
 
 /** Status komponen dari engine `detect` (lihat src-tauri/src/deps.rs). */
 export interface DepStatus {
@@ -45,13 +46,19 @@ const APP_FOR_EXT: Record<string, keyof DepStatus["ms_office"]> = {
 };
 
 /** Komponen yang belum ada untuk menjalankan aksi ini, atau null jika siap. */
-export function missingDep(action: Action, files: string[], s: DepStatus): DepKind | null {
-  if (action.id === "ocr") return s.tessdata.ind && s.tessdata.eng ? null : "ocr";
+export function missingDep(action: Action, files: string[], s: DepStatus, settings: Settings | null = null): DepKind | null {
+  if (action.id === "ocr") {
+    const langs = settings?.ocrLanguages ?? ["ind", "eng"];
+    return langs.every((l) => s.tessdata[l]) ? null : "ocr";
+  }
 
   const office = files.filter((f) => kindOf(f) === "office");
   const usesOffice =
     action.id === "office_to_pdf" || ((action.id === "combine_to_pdf" || action.id === "each_to_pdf") && office.length > 0);
   if (!usesOffice || s.libreoffice) return null;
+  const engine = settings?.officeEngine ?? "auto";
+  if (engine === "libreoffice") return "libreoffice"; // dipaksa LibreOffice, tapi belum terpasang
+  if (engine === "msoffice") return null; // dipaksa MS Office: engine yang memberi pesan jika tidak ada
   // Microsoft Office cukup jika aplikasi untuk SEMUA jenis dokumen tersedia (Word/Excel/PowerPoint).
   const covered = office.every((f) => {
     const app = APP_FOR_EXT[extensionOf(f)];

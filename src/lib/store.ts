@@ -3,6 +3,7 @@ import type { Action } from "./actions";
 import type { DepKind } from "./deps";
 import type { FileInfo } from "./engine";
 import type { JobInfo } from "./jobs";
+import type { Settings } from "./settings";
 
 export type Route = "home" | "history" | "settings";
 
@@ -34,6 +35,8 @@ interface AppState {
   card: CardState | null;
   depDialog: DepDialogState | null;
   notice: string | null;
+  settings: Settings | null;
+  setSettings: (s: Settings) => void;
   setRoute: (route: Route) => void;
   setTriggerPaused: (paused: boolean) => void;
   setDragging: (dragging: boolean) => void;
@@ -61,6 +64,8 @@ export const useAppStore = create<AppState>((set) => ({
   card: null,
   depDialog: null,
   notice: null,
+  settings: null,
+  setSettings: (settings) => set({ settings }),
   setRoute: (route) => set({ route }),
   setTriggerPaused: (triggerPaused) => set({ triggerPaused }),
   setDragging: (dragging) => set({ dragging }),

@@ -31,7 +31,14 @@ function CardView({ card }: { card: CardState }) {
   const passwordFirst = card.needsPassword && card.action.id !== "unlock_pdf";
   const fields: Field[] = passwordFirst ? [PASSWORD_FIELD, ...spec.fields] : spec.fields;
 
-  const [values, setValues] = useState<Values>(() => initialValues(fields));
+  const [values, setValues] = useState<Values>(() => {
+    // Default dari Pengaturan (PRD 11): level kompresi PDF & kualitas gambar.
+    const v = initialValues(fields);
+    const s = useAppStore.getState().settings;
+    if (s && card.action.id === "compress_pdf") v.level = s.compressLevel;
+    if (s && card.action.id === "compress_image") v.quality = s.imageQuality;
+    return v;
+  });
   const [order, setOrder] = useState<string[]>(() => byName(card.files));
   const [touched, setTouched] = useState<Set<string>>(new Set());
   const [submitted, setSubmitted] = useState(false);

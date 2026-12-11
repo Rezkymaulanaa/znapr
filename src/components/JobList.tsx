@@ -1,4 +1,5 @@
 import { AnimatePresence, motion } from "framer-motion";
+import { invoke } from "@tauri-apps/api/core";
 import { revealItemInDir } from "@tauri-apps/plugin-opener";
 import {
   ArrowSync20Regular,
@@ -96,6 +97,12 @@ function JobRow({ job }: { job: JobInfo }) {
         <button className="job-action" onClick={() => cancelJob(job.id)} title="Batalkan">
           <Dismiss16Regular />
           <span>Batal</span>
+        </button>
+      )}
+      {job.status === "error" && job.errorCode === "WRITE_FAILED" && (
+        <button className="job-action" onClick={() => invoke("retry_job_documents", { id: job.id })} title="Ulangi, simpan hasil ke Documents\Znapr">
+          <FolderOpen20Regular />
+          <span>Simpan ke Documents</span>
         </button>
       )}
       {job.status === "done" && first && (

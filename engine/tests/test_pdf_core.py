@@ -136,3 +136,13 @@ def test_compress_locked_pdf_with_password(tmp_path, engine):
     final, _ = engine("compress_pdf", [locked], password="kata sandi")
     assert final["type"] == "result", final
     assert Path(final["outputs"][0]).stat().st_size > 0
+
+
+def test_unwritable_output_dir_reports_write_failed(tmp_path, engine):
+    """PRD 12: folder tujuan tidak bisa ditulisi → WRITE_FAILED (UI menawarkan Documents\Znapr)."""
+    src = make_pdf(tmp_path / "a.pdf")
+    blocker = tmp_path / "bukan-folder"
+    blocker.write_text("ini file, bukan folder")
+    final, _ = engine("rotate_pdf", [src], output_dir=blocker / "hasil", angle="right")
+    assert final["code"] == "WRITE_FAILED", final
+    assert not list(tmp_path.glob("**/a_rotated*.pdf"))

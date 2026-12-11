@@ -1,7 +1,8 @@
 import { invoke } from "@tauri-apps/api/core";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import { Dismiss16Regular } from "@fluentui/react-icons";
 import { cancelJob, isActive, useJobSync, type JobInfo } from "../lib/jobs";
+import { reducedMotionMode, useSettingsSync } from "../lib/settings";
 import { useAppStore } from "../lib/store";
 import "./ProgressPill.css";
 
@@ -14,7 +15,9 @@ const CIRC = 2 * Math.PI * R;
  */
 export default function ProgressPill() {
   useJobSync();
+  useSettingsSync();
   const jobs = useAppStore((s) => s.jobs);
+  const settings = useAppStore((s) => s.settings);
 
   const active = jobs.filter(isActive);
   const running = active.filter((j) => j.status === "running");
@@ -39,6 +42,7 @@ export default function ProgressPill() {
         : primary.message;
 
   return (
+    <MotionConfig reducedMotion={reducedMotionMode(settings)}>
     <div className="pill-stage">
       <motion.div
         className="pill"
@@ -117,5 +121,6 @@ export default function ProgressPill() {
         )}
       </motion.div>
     </div>
+    </MotionConfig>
   );
 }

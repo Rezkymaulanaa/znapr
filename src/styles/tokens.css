@@ -17,8 +17,8 @@
   --text-primary: #1b1b1b;
   --text-secondary: rgba(0, 0, 0, 0.6);
 
-  --accent: #0067c0;
-  --on-accent: #ffffff;
+  --accent: var(--win-accent-light, #0067c0);
+  --on-accent: var(--win-on-accent-light, #ffffff);
   --accent-soft: color-mix(in srgb, var(--accent) 18%, transparent);
   --critical: #c42b1c;
 
@@ -46,8 +46,8 @@
     --text-primary: #ffffff;
     --text-secondary: rgba(255, 255, 255, 0.7);
 
-    --accent: #4cc2ff;
-    --on-accent: #000000;
+    --accent: var(--win-accent-dark, #4cc2ff);
+    --on-accent: var(--win-on-accent-dark, #000000);
 
     --app-bg: #1c1c1c;
     --app-bg-glow-1: rgba(76, 194, 255, 0.14);
@@ -66,8 +66,8 @@
   --text-primary: #ffffff;
   --text-secondary: rgba(255, 255, 255, 0.7);
 
-  --accent: #4cc2ff;
-  --on-accent: #000000;
+  --accent: var(--win-accent-dark, #4cc2ff);
+  --on-accent: var(--win-on-accent-dark, #000000);
 
   --app-bg: #1c1c1c;
   --app-bg-glow-1: rgba(76, 194, 255, 0.14);

@@ -9,6 +9,7 @@ import {
   PauseCircle20Regular,
   Settings24Regular,
 } from "@fluentui/react-icons";
+import { reducedMotionMode, useSettingsSync } from "../lib/settings";
 import { useAppStore, type Route } from "../lib/store";
 import { startAction } from "../lib/runAction";
 import { useJobSync } from "../lib/jobs";
@@ -30,6 +31,8 @@ export default function MainWindow() {
   const { route, setRoute, triggerPaused, setTriggerPaused, setDragging } = useAppStore();
   const notice = useAppStore((s) => s.notice);
   useJobSync();
+  useSettingsSync();
+  const settings = useAppStore((s) => s.settings);
 
   // Sinkron dengan tray: navigasi dari menu & status jeda pemicu.
   useEffect(() => {
@@ -43,8 +46,8 @@ export default function MainWindow() {
   }, [setRoute, setTriggerPaused]);
 
   return (
-    // Hormati "Efek animasi" Windows / prefers-reduced-motion (PRD 9.4).
-    <MotionConfig reducedMotion="user">
+    // Animasi sesuai Pengaturan: penuh / dikurangi / ikuti "Efek animasi" Windows (PRD 9.4).
+    <MotionConfig reducedMotion={reducedMotionMode(settings)}>
       <div className="app">
         <nav className="sidebar">
           <div className="brand">

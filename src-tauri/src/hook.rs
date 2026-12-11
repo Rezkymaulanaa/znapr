@@ -51,7 +51,6 @@ pub enum Trigger {
 
 static TRIGGER: AtomicU8 = AtomicU8::new(Trigger::Ctrl as u8);
 
-#[allow(dead_code)] // dipakai halaman Pengaturan (M6)
 pub fn set_trigger(t: Trigger) {
     TRIGGER.store(t as u8, Ordering::SeqCst);
 }

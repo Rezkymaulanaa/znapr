@@ -6,6 +6,7 @@ import DropWheel from "../components/wheel/DropWheel";
 import InputCard from "../components/cards/InputCard";
 import DepDialog from "../components/DepDialog";
 import { startAction } from "../lib/runAction";
+import { reducedMotionMode, useSettingsSync } from "../lib/settings";
 import { useAppStore } from "../lib/store";
 
 /**
@@ -21,6 +22,8 @@ export default function Overlay() {
   // Kartu input atau dialog unduhan: keduanya butuh overlay tetap tampil dan fokus keyboard.
   const card = useAppStore((s) => s.card ?? s.depDialog);
   const notice = useAppStore((s) => s.notice);
+  const settings = useAppStore((s) => s.settings);
+  useSettingsSync();
   const cardShown = useRef(false);
 
   const park = () => void invoke("overlay_hide");
@@ -61,7 +64,7 @@ export default function Overlay() {
   }, [notice]);
 
   return (
-    <MotionConfig reducedMotion="user">
+    <MotionConfig reducedMotion={reducedMotionMode(settings)}>
       <DropWheel
         onAction={async (action, files, anchor) => {
           // Jangan diparkir selagi file diperiksa (startup engine bisa > 700 ms).

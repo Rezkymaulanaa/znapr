@@ -3,6 +3,7 @@ import { getDeps, missingDep } from "./deps";
 import { inspectFiles } from "./engine";
 import { fileNameOf, kindOf } from "./fileTypes";
 import { enqueueJob } from "./jobs";
+import { settingsOptions } from "./settings";
 import { useAppStore } from "./store";
 
 const label = (inputs: string[]) => (inputs.length === 1 ? fileNameOf(inputs[0]) : `${inputs.length} file`);
@@ -13,10 +14,16 @@ export async function submitAction(
   files: string[],
   options: Record<string, unknown> = {},
 ): Promise<void> {
-  const requests: EngineRequest[] = action.plan(files).map((r) => ({
-    ...r,
-    options: { ...r.options, ...options },
-  }));
+  const settings = useAppStore.getState().settings;
+  const requests: EngineRequest[] = action.plan(files).map((r) => {
+    // Urutan: default aksi < Pengaturan (akhiran, mesin Office, bahasa OCR) < pilihan di kartu.
+    const fromSettings = settingsOptions(r.op, settings);
+    return {
+      ...r,
+      options: { ...r.options, ...fromSettings.options, ...options },
+      ...(fromSettings.outputDir ? { output_dir: fromSettings.outputDir } : {}),
+    };
+  });
   for (const request of requests) {
     await enqueueJob(`${action.label} · ${label(request.inputs)}`, action.id, request);
   }
@@ -34,7 +41,7 @@ export async function startAction(dropped: string[], action: Action, anchor: { x
 
   // Komponen yang belum terpasang (LibreOffice / paket OCR): tawarkan unduh dulu (PRD 8.5, 12).
   const deps = await getDeps().catch(() => null);
-  const missing = deps ? missingDep(action, files, deps) : null;
+  const missing = deps ? missingDep(action, files, deps, useAppStore.getState().settings) : null;
   if (missing) {
     openDepDialog({ kind: missing, action, files, anchor });
     return;

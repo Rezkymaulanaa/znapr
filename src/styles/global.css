@@ -42,10 +42,19 @@ button {
   outline-offset: 2px;
 }
 
+/* Animasi dikurangi (PRD 9.4): Pengaturan "Dikurangi", atau "Ikuti Windows" saat efek animasi mati. */
+:root[data-motion="reduced"] *,
+:root[data-motion="reduced"] *::before,
+:root[data-motion="reduced"] *::after {
+  transition-duration: 100ms !important;
+  animation-duration: 100ms !important;
+  animation-iteration-count: 1 !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
+  :root:not([data-motion="full"]) *,
+  :root:not([data-motion="full"]) *::before,
+  :root:not([data-motion="full"]) *::after {
     transition-duration: 100ms !important;
     animation-duration: 100ms !important;
   }

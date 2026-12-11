@@ -4,11 +4,13 @@ mod diag;
 mod engine;
 mod history;
 mod hook;
+mod i18n;
 mod jobs;
 #[cfg(windows)]
 mod notify;
 mod overlay;
 mod pill;
+mod settings;
 mod tray;
 mod windows;
 
@@ -36,11 +38,23 @@ pub fn run() {
             tray::show_main(app, tray::ROUTE_HOME);
         }))
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(
+            tauri_plugin_autostart::Builder::new()
+                .args(["--minimized"])
+                .build(),
+        )
         .manage(jobs::Jobs::default())
         .manage(history::History::default())
         .manage(deps::Deps::default())
+        .manage(settings::SettingsState::default())
         .setup(|app| {
+            settings::init(app.handle());
             tray::setup(app.handle())?;
+            // Dijalankan otomatis saat Windows menyala (--minimized): langsung ke tray, tanpa jendela.
+            if !std::env::args().any(|a| a == "--minimized") {
+                tray::show_main(app.handle(), tray::ROUTE_HOME);
+            }
             overlay::init(app.handle());
             hook::start(app.handle().clone());
             #[cfg(debug_assertions)]
@@ -67,6 +81,7 @@ pub fn run() {
             jobs::list_jobs,
             jobs::clear_jobs,
             jobs::run_helper,
+            jobs::retry_job_documents,
             history::get_history,
             history::clear_history,
             overlay::overlay_hide,
@@ -76,6 +91,9 @@ pub fn run() {
             deps::get_deps,
             deps::install_dep,
             deps::cancel_dep,
+            settings::get_settings,
+            settings::set_settings,
+            settings::get_accent,
         ])
         .build(tauri::generate_context!())
         .expect("gagal menjalankan Znapr")
