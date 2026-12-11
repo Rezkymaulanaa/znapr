@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useDragControls } from "framer-motion";
+import { ReOrderDotsHorizontal20Regular } from "@fluentui/react-icons";
 import { byName } from "../../lib/actions";
 import { inspectFiles } from "../../lib/engine";
 import { fileNameOf } from "../../lib/fileTypes";
@@ -52,6 +53,9 @@ function CardView({ card }: { card: CardState }) {
 
   // ---------- posisi: muncul dari titik drop, tetap di dalam jendela ----------
   const ref = useRef<HTMLFormElement>(null);
+  // Kartu bisa digeser lewat judulnya, dibatasi di dalam jendela (scrim = seluas jendela).
+  const drag = useDragControls();
+  const bounds = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState({ left: 0, top: 0 });
   useLayoutEffect(() => {
     const place = () => {
@@ -137,6 +141,7 @@ function CardView({ card }: { card: CardState }) {
   return (
     <>
       <motion.div
+        ref={bounds}
         className="card-scrim"
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
@@ -160,20 +165,27 @@ function CardView({ card }: { card: CardState }) {
         animate={{ opacity: 1, scale: 1 }}
         exit={{ opacity: 0, scale: 0.92, transition: { duration: 0.12 } }}
         transition={{ type: "spring", stiffness: 380, damping: 32 }}
+        drag
+        dragControls={drag}
+        dragListener={false}
+        dragMomentum={false}
+        dragElastic={0}
+        dragConstraints={bounds}
         onKeyDown={onKeyDown}
         onSubmit={(e) => {
           e.preventDefault();
           void submit();
         }}
       >
-        <header className="card-header">
+        <header className="card-header" onPointerDown={(e) => drag.start(e)} title="Geser untuk memindahkan kartu">
           <span className="card-icon">
             <Icon />
           </span>
-          <div>
+          <div className="card-title">
             <h2>{card.action.label}</h2>
             <p title={card.files.join("\n")}>{who}</p>
           </div>
+          <ReOrderDotsHorizontal20Regular className="card-grip" aria-hidden />
         </header>
 
         <div className="card-body">

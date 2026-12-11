@@ -25,6 +25,31 @@
   align-items: center;
   gap: 12px;
   padding: 16px 16px 8px;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.card-header:active {
+  cursor: grabbing;
+}
+
+.card-title {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Penanda bahwa kartu bisa digeser lewat judulnya. */
+.card-grip {
+  flex: none;
+  align-self: flex-start;
+  color: var(--text-secondary);
+  opacity: 0.6;
+  transition: opacity 120ms;
+}
+
+.card-header:hover .card-grip {
+  opacity: 1;
 }
 
 .card-icon {

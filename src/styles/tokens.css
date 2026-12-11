@@ -90,3 +90,12 @@
     background: var(--glass-surface-solid);
   }
 }
+
+/*
+ * Jendela transparan (overlay roda, pil): backdrop-filter hanya bisa mem-blur isi jendela itu
+ * sendiri, bukan desktop/Explorer di belakangnya. Tanpa blur, kaca 58% membuat teks tidak
+ * terbaca, jadi pakai permukaan solid (cadangan PRD 9.2). Diletakkan terakhir agar menang.
+ */
+:root[data-surface="solid"] {
+  --glass-surface: var(--glass-surface-solid);
+}
