@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import errno
+import os
 import shutil
 from datetime import datetime
 from pathlib import Path
@@ -34,25 +36,70 @@ def merged_name(now: datetime | None = None) -> str:
     return f"merged_{now:%Y%m%d-%H%M}.pdf"
 
 
+def _candidate(path: Path, n: int, is_dir: bool) -> Path:
+    if n == 0:
+        return path
+    stem, ext = (path.name, "") if is_dir or not path.suffix else (path.stem, path.suffix)
+    return path.with_name(f"{stem} ({n}){ext}")
+
+
 def unique_path(path: Path) -> Path:
     """Jika `path` sudah ada, tambahkan ` (1)`, ` (2)`, dst. Berlaku untuk file maupun folder."""
-    if not path.exists():
-        return path
-    stem, ext = (path.stem, path.suffix) if path.suffix and not path.is_dir() else (path.name, "")
-    n = 1
-    while True:
-        candidate = path.with_name(f"{stem} ({n}){ext}")
-        if not candidate.exists():
-            return candidate
+    is_dir = path.is_dir()
+    n = 0
+    while _candidate(path, n, is_dir).exists():
         n += 1
+    return _candidate(path, n, is_dir)
+
+
+def _copy_exclusive(src: Path, dst: Path) -> None:
+    """Salin tanpa pernah menimpa: gagal (FileExistsError) jika `dst` sudah ada."""
+    if src.is_dir():
+        dst.mkdir()  # FileExistsError jika sudah ada
+        try:
+            shutil.copytree(src, dst, dirs_exist_ok=True)
+        except BaseException:
+            shutil.rmtree(dst, ignore_errors=True)
+            raise
+        shutil.rmtree(src, ignore_errors=True)
+        return
+    try:
+        with open(src, "rb") as fin, open(dst, "xb") as fout:  # "x" = buat baru saja
+            shutil.copyfileobj(fin, fout, 1024 * 1024)
+    except FileExistsError:
+        raise
+    except BaseException:
+        dst.unlink(missing_ok=True)  # jangan tinggalkan file setengah jadi
+        raise
+    src.unlink(missing_ok=True)
 
 
 def deliver(temp_path: Path, final_path: Path) -> Path:
     """Pindahkan hasil dari folder sementara ke lokasi akhir dengan nama unik.
 
-    Hasil ditulis lengkap di %TEMP% dulu, jadi tidak ada file setengah jadi di folder pengguna.
+    Tidak pernah menimpa apa pun, juga saat dua job paralel menghasilkan nama yang sama:
+    di Windows `os.rename` gagal jika tujuan sudah ada (atomik), lalu nama berikutnya dicoba.
+    Beda drive (mis. %TEMP% di C: dan hasil di D:) disalin dengan mode buat-baru-saja.
     """
     final_path.parent.mkdir(parents=True, exist_ok=True)
-    target = unique_path(final_path)
-    shutil.move(str(temp_path), str(target))
-    return target
+    is_dir = temp_path.is_dir()
+    n = 0
+    while True:
+        target = _candidate(final_path, n, is_dir)
+        n += 1
+        if target.exists():
+            continue
+        try:
+            os.rename(temp_path, target)
+            return target
+        except FileExistsError:
+            continue  # didahului job lain; coba nama berikutnya
+        except OSError as exc:
+            # 17 = ERROR_NOT_SAME_DEVICE (Windows), EXDEV (POSIX): beda drive.
+            if getattr(exc, "winerror", None) != 17 and exc.errno != errno.EXDEV:
+                raise
+        try:
+            _copy_exclusive(temp_path, target)
+            return target
+        except FileExistsError:
+            continue

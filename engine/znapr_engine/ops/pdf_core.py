@@ -43,7 +43,14 @@ def compress_pdf(job: Job) -> None:
             f"-sOutputFile={tmp}",
         ]
         if password:
-            cmd.append(f"-sPDFPassword={password}")
+            if '"' in password or "\\" in password:
+                cmd.append(f"-sPDFPassword={password}")  # karakter khusus: tidak aman untuk file argumen
+            else:
+                # Lewat file argumen (@file) agar password tidak terlihat di daftar proses.
+                argfile = job.temp("gs-args.txt")
+                # Ghostscript butuh newline di akhir file argumen agar kutipan ditutup dengan benar.
+                argfile.write_text(f'"-sPDFPassword={password}"\n', encoding="utf-8")
+                cmd.append(f"@{argfile}")
         cmd.append(str(src))
         proc = subprocess.Popen(
             cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,

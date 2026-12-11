@@ -19,7 +19,9 @@ static GENERATION: AtomicU64 = AtomicU64::new(0);
 
 /// Letakkan pil di pojok kanan bawah area kerja monitor tempat kursor berada.
 fn place(app: &AppHandle) {
-    let Some(win) = app.get_webview_window(LABEL) else { return };
+    let Some(win) = app.get_webview_window(LABEL) else {
+        return;
+    };
     let monitor = app
         .cursor_position()
         .ok()
@@ -37,25 +39,34 @@ fn place(app: &AppHandle) {
     ));
 }
 
-/// Dipanggil setiap status job berubah: tampilkan pil, atau sembunyikan setelah jeda.
+/// Dipanggil setiap status job berubah: tampilkan pil (membuat jendelanya bila perlu), atau
+/// hancurkan jendelanya setelah jeda agar tidak memakan RAM saat idle.
 pub fn on_jobs_changed(app: &AppHandle) {
-    let Some(win) = app.get_webview_window(LABEL) else { return };
     let generation = GENERATION.fetch_add(1, Ordering::SeqCst) + 1;
-    if app.state::<Jobs>().any_active() {
-        if !win.is_visible().unwrap_or(false) {
-            place(app);
-            let _ = win.show();
-        }
-        return;
-    }
     let handle = app.clone();
+    // Async: membuat jendela dari command sinkron (enqueue_job) bisa deadlock di Windows.
     tauri::async_runtime::spawn(async move {
-        tokio::time::sleep(LINGER).await;
-        // Jangan sembunyikan jika sementara itu ada perubahan (job baru masuk).
-        if GENERATION.load(Ordering::SeqCst) == generation && !handle.state::<Jobs>().any_active() {
-            if let Some(win) = handle.get_webview_window(LABEL) {
-                let _ = win.hide();
+        if handle.state::<Jobs>().any_active() {
+            let win = match handle.get_webview_window(LABEL) {
+                Some(win) => win,
+                None => match crate::windows::create(&handle, LABEL, None) {
+                    Some(win) => win,
+                    None => return,
+                },
+            };
+            if !win.is_visible().unwrap_or(false) {
+                place(&handle);
+                let _ = win.show();
             }
+            return;
+        }
+        tokio::time::sleep(LINGER).await;
+        // Jangan tutup jika sementara itu ada perubahan (job baru masuk).
+        if GENERATION.load(Ordering::SeqCst) == generation
+            && !handle.state::<Jobs>().any_active()
+            && let Some(win) = handle.get_webview_window(LABEL)
+        {
+            let _ = win.destroy();
         }
     });
 }

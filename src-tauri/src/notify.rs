@@ -27,7 +27,9 @@ pub fn show(app: &AppHandle, title: &str, body: &str, buttons: Buttons) {
 
     let mut toast = Toast::new(&app_id(app)).title(title).text1(body);
     toast = match &buttons {
-        Buttons::File(_) => toast.add_button("Buka file", "open").add_button("Buka folder", "folder"),
+        Buttons::File(_) => toast
+            .add_button("Buka file", "open")
+            .add_button("Buka folder", "folder"),
         Buttons::Details => toast.add_button("Lihat detail", "details"),
     };
     let handle = app.clone();

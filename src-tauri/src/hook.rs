@@ -13,24 +13,24 @@
 
 use std::cell::RefCell;
 use std::collections::HashMap;
+use std::sync::OnceLock;
 use std::sync::atomic::{AtomicU8, Ordering};
 use std::sync::mpsc::{self, Sender};
-use std::sync::OnceLock;
 
 use tauri::AppHandle;
 use windows_sys::Win32::Foundation::{CloseHandle, HWND, LPARAM, LRESULT, POINT, WPARAM};
 use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows_sys::Win32::System::Threading::{
-    OpenProcess, QueryFullProcessImageNameW, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION,
+    OpenProcess, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION, QueryFullProcessImageNameW,
 };
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
     VK_ESCAPE, VK_LCONTROL, VK_LMENU, VK_LSHIFT, VK_RCONTROL, VK_RMENU, VK_RSHIFT,
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    CallNextHookEx, GetAncestor, GetMessageW, GetWindowThreadProcessId, SetWindowsHookExW, WindowFromPoint,
-    GA_ROOT, KBDLLHOOKSTRUCT, MSG, MSLLHOOKSTRUCT, WH_KEYBOARD_LL, WH_MOUSE_LL, WM_KEYDOWN, WM_KEYUP,
-    WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEMOVE, WM_SYSKEYDOWN, WM_SYSKEYUP, WM_XBUTTONDOWN, WM_XBUTTONUP,
-    XBUTTON1,
+    CallNextHookEx, GA_ROOT, GetAncestor, GetMessageW, GetWindowThreadProcessId, KBDLLHOOKSTRUCT,
+    MSG, MSLLHOOKSTRUCT, SetWindowsHookExW, WH_KEYBOARD_LL, WH_MOUSE_LL, WM_KEYDOWN, WM_KEYUP,
+    WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEMOVE, WM_SYSKEYDOWN, WM_SYSKEYUP, WM_XBUTTONDOWN,
+    WM_XBUTTONUP, WindowFromPoint, XBUTTON1,
 };
 
 use crate::{overlay, tray};
@@ -186,12 +186,14 @@ pub fn reset() {
 static RESET_REQUESTED: AtomicU8 = AtomicU8::new(0);
 
 fn with_state<R>(f: impl FnOnce(&mut HookState) -> R) -> Option<R> {
-    STATE.with(|s| s.borrow_mut().as_mut().map(|st| {
-        if RESET_REQUESTED.swap(0, Ordering::SeqCst) == 1 && st.phase == Phase::WheelVisible {
-            st.phase = Phase::Idle;
-        }
-        f(st)
-    }))
+    STATE.with(|s| {
+        s.borrow_mut().as_mut().map(|st| {
+            if RESET_REQUESTED.swap(0, Ordering::SeqCst) == 1 && st.phase == Phase::WheelVisible {
+                st.phase = Phase::Idle;
+            }
+            f(st)
+        })
+    })
 }
 
 /// Apakah jendela di bawah titik layar milik explorer.exe (File Explorer atau Desktop)?
@@ -224,13 +226,16 @@ unsafe fn process_is_explorer(pid: u32) -> bool {
     }
     let mut buf = [0u16; 512];
     let mut len = buf.len() as u32;
-    let ok = QueryFullProcessImageNameW(handle, PROCESS_NAME_WIN32, buf.as_mut_ptr(), &mut len) != 0;
+    let ok =
+        QueryFullProcessImageNameW(handle, PROCESS_NAME_WIN32, buf.as_mut_ptr(), &mut len) != 0;
     CloseHandle(handle);
     if !ok {
         return false;
     }
     let path = String::from_utf16_lossy(&buf[..len as usize]);
-    path.rsplit('\\').next().is_some_and(|name| name.eq_ignore_ascii_case("explorer.exe"))
+    path.rsplit('\\')
+        .next()
+        .is_some_and(|name| name.eq_ignore_ascii_case("explorer.exe"))
 }
 
 fn show(st: &mut HookState, x: i32, y: i32) {
@@ -307,7 +312,9 @@ unsafe extern "system" fn keyboard_proc(code: i32, wparam: WPARAM, lparam: LPARA
                 match st.phase {
                     Phase::Dragging if st.keys.trigger_held(trigger()) => {
                         let mut pt: POINT = unsafe { std::mem::zeroed() };
-                        unsafe { windows_sys::Win32::UI::WindowsAndMessaging::GetCursorPos(&mut pt) };
+                        unsafe {
+                            windows_sys::Win32::UI::WindowsAndMessaging::GetCursorPos(&mut pt)
+                        };
                         show(st, pt.x, pt.y);
                     }
                     Phase::WheelVisible if vk == VK_ESCAPE => {

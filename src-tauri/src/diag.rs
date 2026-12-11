@@ -5,7 +5,9 @@
 
 use tauri::{AppHandle, Manager};
 use windows_sys::Win32::Foundation::{HWND, LPARAM, RECT};
-use windows_sys::Win32::UI::WindowsAndMessaging::{EnumChildWindows, GetClassNameW, GetPropW, GetWindowRect};
+use windows_sys::Win32::UI::WindowsAndMessaging::{
+    EnumChildWindows, GetClassNameW, GetPropW, GetWindowRect,
+};
 
 unsafe extern "system" fn visit(hwnd: HWND, lparam: LPARAM) -> i32 {
     let out = &mut *(lparam as *mut Vec<String>);
@@ -14,13 +16,18 @@ unsafe extern "system" fn visit(hwnd: HWND, lparam: LPARAM) -> i32 {
     let class = String::from_utf16_lossy(&buf[..n as usize]);
     let prop: Vec<u16> = "OleDropTargetInterface\0".encode_utf16().collect();
     let registered = !GetPropW(hwnd, prop.as_ptr()).is_null();
-    out.push(format!("{class}{}", if registered { " [DROP TARGET]" } else { "" }));
+    out.push(format!(
+        "{class}{}",
+        if registered { " [DROP TARGET]" } else { "" }
+    ));
     1
 }
 
 pub fn report(app: &AppHandle, when: &str) {
     for label in ["main", "overlay"] {
-        let Some(win) = app.get_webview_window(label) else { continue };
+        let Some(win) = app.get_webview_window(label) else {
+            continue;
+        };
         let Ok(hwnd) = win.hwnd() else { continue };
         let mut children: Vec<String> = Vec::new();
         unsafe { EnumChildWindows(hwnd.0 as _, Some(visit), &mut children as *mut _ as LPARAM) };
@@ -48,7 +55,11 @@ pub fn safety(app: &AppHandle) {
         std::thread::sleep(Duration::from_millis(25));
         let r = overlay_rect(app);
         if r.0 <= -30000 || t.elapsed() > Duration::from_secs(3) {
-            eprintln!("[diag] setelah mouse_up: {:?} dalam {} ms", r, t.elapsed().as_millis());
+            eprintln!(
+                "[diag] setelah mouse_up: {:?} dalam {} ms",
+                r,
+                t.elapsed().as_millis()
+            );
             break;
         }
     }

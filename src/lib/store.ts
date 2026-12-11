@@ -36,8 +36,13 @@ interface AppState {
 
 let noticeTimer: number | undefined;
 
+/** Halaman awal saat jendela utama dibuat ulang dari tray (lihat tray.rs::show_main). */
+const initialRoute: Route = (["home", "history", "settings"] as const).includes(window.__ZNAPR_ROUTE__ as Route)
+  ? (window.__ZNAPR_ROUTE__ as Route)
+  : "home";
+
 export const useAppStore = create<AppState>((set) => ({
-  route: "home",
+  route: initialRoute,
   triggerPaused: false,
   dragging: false,
   jobs: [],

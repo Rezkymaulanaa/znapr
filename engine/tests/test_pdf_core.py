@@ -125,3 +125,14 @@ def test_output_dir_option(tmp_path, engine):
     target = tmp_path / "Znapr"
     final, _ = engine("rotate_pdf", [src], output_dir=target, angle="right")
     assert Path(final["outputs"][0]).parent == target
+
+
+@needs_gs
+def test_compress_locked_pdf_with_password(tmp_path, engine):
+    src = make_heavy_pdf(tmp_path / "rahasia.pdf")
+    locked, _ = engine("lock_pdf", [src], new_password="kata sandi")
+    locked = Path(locked["outputs"][0])
+    assert engine("compress_pdf", [locked])[0]["code"] == "PDF_ENCRYPTED"
+    final, _ = engine("compress_pdf", [locked], password="kata sandi")
+    assert final["type"] == "result", final
+    assert Path(final["outputs"][0]).stat().st_size > 0

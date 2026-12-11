@@ -3,7 +3,7 @@ from datetime import datetime
 import pytest
 
 from znapr_engine.errors import EngineError
-from znapr_engine.naming import merged_name, suffix_for, unique_path
+from znapr_engine.naming import _copy_exclusive, deliver, merged_name, suffix_for, unique_path
 from znapr_engine.pdfio import pages_from_option, parse_ranges
 
 
@@ -52,3 +52,35 @@ def test_pages_from_option():
     assert pages_from_option("all", 3) == [0, 1, 2]
     assert pages_from_option(None, 2) == [0, 1]
     assert pages_from_option("2, 1-2", 3) == [0, 1]
+
+
+def test_deliver_never_overwrites(tmp_path):
+    out = tmp_path / "out"
+    out.mkdir()
+    existing = out / "a_compressed.pdf"
+    existing.write_text("ASLI")
+    src = tmp_path / "tmp.pdf"
+    src.write_text("baru")
+    target = deliver(src, existing)  # dipanggil langsung dengan nama yang sudah ada
+    assert target.name == "a_compressed (1).pdf"
+    assert existing.read_text() == "ASLI" and target.read_text() == "baru"
+    assert not src.exists()
+
+
+def test_deliver_folder(tmp_path):
+    (tmp_path / "x_split").mkdir()
+    src = tmp_path / "tmp" / "x_split"
+    src.mkdir(parents=True)
+    (src / "x_1.pdf").write_text("1")
+    target = deliver(src, tmp_path / "x_split")
+    assert target.name == "x_split (1)" and (target / "x_1.pdf").read_text() == "1"
+
+
+def test_copy_exclusive_refuses_existing(tmp_path):
+    src = tmp_path / "s.txt"
+    src.write_text("baru")
+    dst = tmp_path / "d.txt"
+    dst.write_text("ASLI")
+    with pytest.raises(FileExistsError):
+        _copy_exclusive(src, dst)
+    assert dst.read_text() == "ASLI" and src.exists()

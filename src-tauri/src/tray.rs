@@ -3,9 +3,9 @@
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use tauri::{
+    AppHandle, Emitter, Manager, Wry,
     menu::{Menu, MenuItem, PredefinedMenuItem},
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
-    AppHandle, Emitter, Manager, Wry,
 };
 
 /// Pemicu global dijeda dari menu tray. Atomik global agar bisa dibaca langsung oleh thread hook.
@@ -16,14 +16,24 @@ pub const ROUTE_HOME: &str = "home";
 pub const ROUTE_HISTORY: &str = "history";
 pub const ROUTE_SETTINGS: &str = "settings";
 
-/// Tampilkan jendela utama, bawa ke depan, lalu minta frontend pindah ke `route`.
+/// Tampilkan jendela utama di halaman `route`. Jendela utama dihancurkan saat ditutup
+/// (hemat RAM), jadi dibuat ulang bila perlu dengan halaman awal = `route`.
 pub fn show_main(app: &AppHandle, route: &str) {
     if let Some(win) = app.get_webview_window("main") {
         let _ = win.unminimize();
         let _ = win.show();
         let _ = win.set_focus();
         let _ = win.emit("navigate", route);
+        return;
     }
+    let handle = app.clone();
+    let script = format!("window.__ZNAPR_ROUTE__ = {route:?};");
+    tauri::async_runtime::spawn(async move {
+        if let Some(win) = crate::windows::create(&handle, "main", Some(&script)) {
+            let _ = win.show();
+            let _ = win.set_focus();
+        }
+    });
 }
 
 fn toggle_label(paused: bool) -> &'static str {

@@ -9,10 +9,11 @@ mod notify;
 mod overlay;
 mod pill;
 mod tray;
+mod windows;
 
 use std::sync::atomic::Ordering;
 
-use tauri::WindowEvent;
+use tauri::RunEvent;
 
 /// Status pemicu saat ini, agar frontend bisa menampilkan "dijeda" saat dibuka.
 #[tauri::command]
@@ -52,15 +53,6 @@ pub fn run() {
             }
             Ok(())
         })
-        // Menutup jendela utama hanya menyembunyikannya; aplikasi tetap hidup di tray.
-        .on_window_event(|window, event| {
-            if let WindowEvent::CloseRequested { api, .. } = event {
-                if window.label() == "main" {
-                    api.prevent_close();
-                    let _ = window.hide();
-                }
-            }
-        })
         .invoke_handler(tauri::generate_handler![
             get_trigger_paused,
             open_main,
@@ -76,6 +68,16 @@ pub fn run() {
             overlay::overlay_busy,
             overlay::show_toast,
         ])
-        .run(tauri::generate_context!())
-        .expect("gagal menjalankan Znapr");
+        .build(tauri::generate_context!())
+        .expect("gagal menjalankan Znapr")
+        .run(|_app, event| {
+            // Menutup jendela utama tidak menghentikan aplikasi: Znapr tetap hidup di tray.
+            // Hanya menu tray "Keluar" (app.exit) yang benar-benar keluar.
+            if let RunEvent::ExitRequested {
+                api, code: None, ..
+            } = event
+            {
+                api.prevent_exit();
+            }
+        });
 }

@@ -3,6 +3,7 @@ name = "znapr-engine"
 version = "0.1.0"
 description = "Engine pemrosesan file Znapr (sidecar Tauri)"
 requires-python = ">=3.14"
+license = "AGPL-3.0-only"
 dependencies = [
     "pikepdf",
     "pymupdf",

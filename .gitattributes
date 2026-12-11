@@ -1,0 +1,9 @@
+# Akhir baris LF di repo untuk semua file teks (konsisten lintas editor/OS).
+* text=auto eol=lf
+
+# File biner
+*.png binary
+*.ico binary
+*.icns binary
+*.pdf binary
+*.traineddata binary

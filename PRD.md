@@ -313,7 +313,7 @@ Semua pesan error ditulis dalam bahasa Indonesia yang sederhana, tanpa istilah t
 |---|---|
 | Waktu roda muncul setelah tombol pemicu ditekan | ≤ 150 ms |
 | Animasi | 60 fps di laptop kelas menengah (i3 gen 10 / Ryzen 3, RAM 8 GB) |
-| RAM saat idle (tray) | ≤ 80 MB |
+| RAM saat idle (tray) | ≤ 200 MB (direvisi 11 Des 2026 dari ≤ 80 MB: biaya dasar WebView2 ±165 MB selama overlay dibiarkan hidup agar roda muncul ≤ 150 ms; terukur 191 MB) |
 | CPU saat idle | ≈ 0% (hook ringan, tanpa polling) |
 | Compress PDF 10 MB / 20 halaman | ≤ 5 detik |
 | Merge 10 PDF @ 1 MB | ≤ 2 detik |
@@ -404,6 +404,7 @@ Semua fitur masuk rilis 1.0. Urutan ini untuk pengembangan bertahap agar setiap 
 | Ukuran installer membengkak | LibreOffice & Tesseract diunduh sesuai kebutuhan; PyInstaller `--onedir` + exclude modul tak terpakai |
 
 ## 18. Catatan lisensi
+- Znapr dirilis di bawah **AGPL-3.0** (file `LICENSE`).
 - **Ghostscript** dan **PyMuPDF** berlisensi **AGPL-3.0**: aman untuk penggunaan pribadi dan portofolio dengan kode sumber terbuka. Jika kelak dijual sebagai aplikasi tertutup, perlu lisensi komersial atau penggantian pustaka (mis. pypdfium2 + pikepdf).
 - pikepdf (MPL-2.0), Pillow (HPND), pdf2docx (Apache-2.0 dengan dependensi PyMuPDF), img2pdf (LGPL-3.0), Tesseract (Apache-2.0), Fluent UI System Icons (MIT), Tauri (MIT/Apache-2.0).
 

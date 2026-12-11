@@ -4,7 +4,7 @@ use std::io::{BufRead, BufReader, Read, Write};
 use std::path::PathBuf;
 use std::process::{Command, Stdio};
 
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 #[cfg(windows)]
 use std::os::windows::process::CommandExt;
@@ -88,7 +88,9 @@ fn run_inner(
     #[cfg(windows)]
     cmd.creation_flags(CREATE_NO_WINDOW);
 
-    let mut child = cmd.spawn().map_err(|e| format!("tidak bisa menjalankan engine: {e}"))?;
+    let mut child = cmd
+        .spawn()
+        .map_err(|e| format!("tidak bisa menjalankan engine: {e}"))?;
     on_spawn(child.id());
 
     // Perintah lewat stdin (bebas masalah kutip/escape di argumen); tutup agar engine mulai.

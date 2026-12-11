@@ -66,4 +66,7 @@ engine/         Engine pemrosesan Python (sidecar)
 
 ## Lisensi
 
-Ghostscript dan PyMuPDF berlisensi AGPL-3.0; lihat PRD Bagian 18.
+Znapr dirilis di bawah [GNU AGPL-3.0](LICENSE). Lisensi ini dipilih karena Znapr memakai
+PyMuPDF dan Ghostscript yang juga berlisensi AGPL-3.0: siapa pun boleh memakai, mengubah,
+dan menyebarkan Znapr, asalkan kode sumber turunannya juga dibuka dengan lisensi yang sama.
+Rincian lisensi pustaka pihak ketiga ada di PRD Bagian 18.

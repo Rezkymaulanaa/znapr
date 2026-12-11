@@ -10,15 +10,15 @@
 //!    yang memastikan overlay diparkir (setelah mouse dilepas, Esc, atau batas waktu),
 //!    tidak bergantung pada JavaScript overlay.
 
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::time::Duration;
 
 use tauri::{AppHandle, Emitter, Manager};
 use windows_sys::Win32::Foundation::HWND;
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    GetWindowLongPtrW, SetWindowLongPtrW, SetWindowPos, GWL_EXSTYLE, HWND_TOPMOST, SWP_NOACTIVATE,
-    SWP_SHOWWINDOW, WS_EX_APPWINDOW, WS_EX_TOOLWINDOW,
+    GWL_EXSTYLE, GetWindowLongPtrW, HWND_TOPMOST, SWP_NOACTIVATE, SWP_SHOWWINDOW,
+    SetWindowLongPtrW, SetWindowPos, WS_EX_APPWINDOW, WS_EX_TOOLWINDOW,
 };
 
 use crate::hook;
@@ -38,11 +38,24 @@ static GENERATION: AtomicU64 = AtomicU64::new(0);
 static LAST_RECT: Mutex<(i32, i32, i32, i32)> = Mutex::new((0, 0, 0, 0));
 
 fn hwnd(app: &AppHandle) -> Option<HWND> {
-    app.get_webview_window(LABEL)?.hwnd().ok().map(|h| h.0 as HWND)
+    app.get_webview_window(LABEL)?
+        .hwnd()
+        .ok()
+        .map(|h| h.0 as HWND)
 }
 
 fn place(hwnd: HWND, (x, y, w, h): (i32, i32, i32, i32)) {
-    unsafe { SetWindowPos(hwnd, HWND_TOPMOST, x, y, w, h, SWP_NOACTIVATE | SWP_SHOWWINDOW) };
+    unsafe {
+        SetWindowPos(
+            hwnd,
+            HWND_TOPMOST,
+            x,
+            y,
+            w,
+            h,
+            SWP_NOACTIVATE | SWP_SHOWWINDOW,
+        )
+    };
 }
 
 /// Dipanggil sekali saat start: parkir overlay dan jadikan tool window (tidak muncul di Alt+Tab).
@@ -50,7 +63,11 @@ pub fn init(app: &AppHandle) {
     let Some(h) = hwnd(app) else { return };
     unsafe {
         let ex = GetWindowLongPtrW(h, GWL_EXSTYLE);
-        SetWindowLongPtrW(h, GWL_EXSTYLE, (ex | WS_EX_TOOLWINDOW as isize) & !(WS_EX_APPWINDOW as isize));
+        SetWindowLongPtrW(
+            h,
+            GWL_EXSTYLE,
+            (ex | WS_EX_TOOLWINDOW as isize) & !(WS_EX_APPWINDOW as isize),
+        );
     }
     place(h, PARK);
 }

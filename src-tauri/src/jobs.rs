@@ -66,12 +66,18 @@ pub struct Jobs {
 
 impl Default for Jobs {
     fn default() -> Self {
-        Self { state: Mutex::default(), permits: Arc::new(Semaphore::new(MAX_PARALLEL)) }
+        Self {
+            state: Mutex::default(),
+            permits: Arc::new(Semaphore::new(MAX_PARALLEL)),
+        }
     }
 }
 
 fn now_ms() -> u64 {
-    SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0)
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_millis() as u64)
+        .unwrap_or(0)
 }
 
 impl Jobs {
@@ -88,11 +94,22 @@ impl Jobs {
     }
 
     fn status(&self, id: &str) -> Option<Status> {
-        self.state.lock().unwrap().jobs.iter().find(|j| j.id == id).map(|j| j.status)
+        self.state
+            .lock()
+            .unwrap()
+            .jobs
+            .iter()
+            .find(|j| j.id == id)
+            .map(|j| j.status)
     }
 
     pub fn any_active(&self) -> bool {
-        self.state.lock().unwrap().jobs.iter().any(|j| j.status.is_active())
+        self.state
+            .lock()
+            .unwrap()
+            .jobs
+            .iter()
+            .any(|j| j.status.is_active())
     }
 
     fn prune(&self) {
@@ -129,7 +146,11 @@ pub fn enqueue_job(app: AppHandle, title: String, action: String, request: Value
             action,
             inputs: request["inputs"]
                 .as_array()
-                .map(|a| a.iter().filter_map(|v| v.as_str().map(String::from)).collect())
+                .map(|a| {
+                    a.iter()
+                        .filter_map(|v| v.as_str().map(String::from))
+                        .collect()
+                })
                 .unwrap_or_default(),
             status: Status::Queued,
             percent: 0.0,
@@ -152,7 +173,9 @@ pub fn enqueue_job(app: AppHandle, title: String, action: String, request: Value
     tauri::async_runtime::spawn(async move {
         let jobs = handle.state::<Jobs>();
         // Semaphore tokio adil (FIFO): job dijalankan sesuai urutan masuk.
-        let Ok(_permit) = jobs.permits.clone().acquire_owned().await else { return };
+        let Ok(_permit) = jobs.permits.clone().acquire_owned().await else {
+            return;
+        };
         if jobs.status(&id) != Some(Status::Queued) {
             return; // dibatalkan saat masih antre
         }
@@ -205,7 +228,11 @@ fn finish(app: &AppHandle, id: &str, event: Value) {
             j.percent = 100.0;
             j.outputs = event["outputs"]
                 .as_array()
-                .map(|a| a.iter().filter_map(|v| v.as_str().map(String::from)).collect())
+                .map(|a| {
+                    a.iter()
+                        .filter_map(|v| v.as_str().map(String::from))
+                        .collect()
+                })
                 .unwrap_or_default();
             j.stats = event["stats"].clone();
             j.failures = event["failures"].clone();
@@ -236,7 +263,12 @@ fn finish(app: &AppHandle, id: &str, event: Value) {
             action: job.action.clone(),
             inputs: job.inputs.clone(),
             outputs: job.outputs.clone(),
-            status: if job.status == Status::Done { "done" } else { "error" }.into(),
+            status: if job.status == Status::Done {
+                "done"
+            } else {
+                "error"
+            }
+            .into(),
             message: job.message.clone(),
             stats: job.stats.clone(),
             failures: job.failures.clone(),
@@ -269,18 +301,31 @@ pub fn format_bytes(bytes: u64) -> String {
 fn notify_result(app: &AppHandle, job: &JobInfo) {
     let has_failures = job.failures.as_array().is_some_and(|f| !f.is_empty());
     if job.status == Status::Error {
-        notify::show(app, &format!("Gagal — {}", job.title), &job.message, notify::Buttons::Details);
+        notify::show(
+            app,
+            &format!("Gagal — {}", job.title),
+            &job.message,
+            notify::Buttons::Details,
+        );
         return;
     }
-    let Some(first) = job.outputs.first() else { return };
+    let Some(first) = job.outputs.first() else {
+        return;
+    };
     let mut body = file_name(first).to_string();
     if job.outputs.len() > 1 {
         body.push_str(&format!(" dan {} file lain", job.outputs.len() - 1));
     }
-    if let (Some(before), Some(after)) = (job.stats["before_bytes"].as_u64(), job.stats["after_bytes"].as_u64()) {
-        if before != after {
-            body.push_str(&format!(" (dari {} jadi {})", format_bytes(before), format_bytes(after)));
-        }
+    if let (Some(before), Some(after)) = (
+        job.stats["before_bytes"].as_u64(),
+        job.stats["after_bytes"].as_u64(),
+    ) && before != after
+    {
+        body.push_str(&format!(
+            " (dari {} jadi {})",
+            format_bytes(before),
+            format_bytes(after)
+        ));
     }
     if has_failures {
         notify::show(app, &job.message, &body, notify::Buttons::Details);
@@ -290,7 +335,12 @@ fn notify_result(app: &AppHandle, job: &JobInfo) {
         } else {
             String::new()
         };
-        notify::show(app, "Selesai", &format!("{body}{extra}"), notify::Buttons::File(first.clone()));
+        notify::show(
+            app,
+            "Selesai",
+            &format!("{body}{extra}"),
+            notify::Buttons::File(first.clone()),
+        );
     }
 }
 
@@ -327,7 +377,11 @@ pub fn list_jobs(app: AppHandle) -> Vec<JobInfo> {
 #[tauri::command]
 pub fn clear_jobs(app: AppHandle) {
     let jobs = app.state::<Jobs>();
-    jobs.state.lock().unwrap().jobs.retain(|j| j.status.is_active());
+    jobs.state
+        .lock()
+        .unwrap()
+        .jobs
+        .retain(|j| j.status.is_active());
     let _ = app.emit("jobs-cleared", ());
 }
 

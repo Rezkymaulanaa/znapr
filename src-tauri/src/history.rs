@@ -33,7 +33,10 @@ pub struct History {
 }
 
 fn path(app: &AppHandle) -> Option<PathBuf> {
-    app.path().app_data_dir().ok().map(|d| d.join("history.json"))
+    app.path()
+        .app_data_dir()
+        .ok()
+        .map(|d| d.join("history.json"))
 }
 
 fn load(app: &AppHandle) -> Vec<Entry> {
@@ -50,10 +53,10 @@ fn save(app: &AppHandle, entries: &[Entry]) {
     }
     // Tulis ke file sementara lalu ganti nama, agar riwayat tidak rusak jika aplikasi mati di tengah jalan.
     let tmp = p.with_extension("json.tmp");
-    if let Ok(bytes) = serde_json::to_vec_pretty(entries) {
-        if std::fs::write(&tmp, bytes).is_ok() {
-            let _ = std::fs::rename(&tmp, &p);
-        }
+    if let Ok(bytes) = serde_json::to_vec_pretty(entries)
+        && std::fs::write(&tmp, bytes).is_ok()
+    {
+        let _ = std::fs::rename(&tmp, &p);
     }
 }
 
