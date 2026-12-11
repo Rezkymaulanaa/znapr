@@ -28,7 +28,7 @@ def lock_pdf(job: Job) -> None:
             progress(50, "Mengunci")
             # R=6 = AES-256 (PDF 2.0 / Acrobat X+).
             pdf.save(tmp, encryption=pikepdf.Encryption(user=new_password, owner=new_password, R=6))
-        job.deliver(tmp, job.out_dir_for(src) / tmp.name)
+        job.deliver(tmp, job.out_dir_for(src) / job.name_of(tmp))
         job.add_stats(files=1)
         progress(100, "Selesai")
 
@@ -55,7 +55,7 @@ def unlock_pdf(job: Job) -> None:
             tmp = job.temp(f"{src.stem}{suffix}.pdf")
             progress(50, "Membuka kunci")
             pdf.save(tmp, encryption=False)
-        job.deliver(tmp, job.out_dir_for(src) / tmp.name)
+        job.deliver(tmp, job.out_dir_for(src) / job.name_of(tmp))
         job.add_stats(files=1)
         progress(100, "Selesai")
 

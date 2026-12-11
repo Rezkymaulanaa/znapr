@@ -10,7 +10,7 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 
 from ..errors import EngineError, file_unreadable, invalid_option
 from ..job import Job
-from ..naming import suffix_for
+from ..naming import fit_child, suffix_for
 from ..pdfio import open_pymupdf
 
 # Ukuran halaman (lebar, tinggi) dalam mm; None = sesuai ukuran gambar.
@@ -87,7 +87,7 @@ def images_to_pdf(job: Job) -> None:
         tmp.write_bytes(img2pdf.convert(prepared, rotation=img2pdf.Rotation.ifvalid, **kwargs))
     except img2pdf.ImageOpenError:
         raise file_unreadable(first.name) from None
-    job.deliver(tmp, job.out_dir_for(first) / tmp.name)
+    job.deliver(tmp, job.out_dir_for(first) / job.name_of(tmp))
     job.add_stats(pages=len(prepared))
 
 
@@ -110,7 +110,7 @@ def pdf_to_images(job: Job) -> None:
             for i, page in enumerate(doc):
                 progress(i / doc.page_count * 95, f"Halaman {i + 1}/{doc.page_count}")
                 pix = page.get_pixmap(dpi=dpi)
-                target = folder / f"{src.stem}_hal-{i + 1:0{width}d}.{fmt}"
+                target = folder / fit_child(folder, f"{src.stem}_hal-{i + 1:0{width}d}.{fmt}")
                 if fmt == "jpg":
                     pix.save(target, jpg_quality=90)
                 else:
@@ -118,7 +118,7 @@ def pdf_to_images(job: Job) -> None:
             count = doc.page_count
         finally:
             doc.close()
-        job.deliver(folder, job.out_dir_for(src) / folder.name)
+        job.deliver(folder, job.out_dir_for(src) / job.name_of(folder))
         job.add_stats(files=count)
         progress(100, "Selesai")
 
@@ -168,7 +168,7 @@ def compress_image(job: Job) -> None:
             shutil.copyfile(src, tmp)
             after = before
             job.note("File sudah optimal.")
-        job.deliver(tmp, job.out_dir_for(src) / tmp.name)
+        job.deliver(tmp, job.out_dir_for(src) / job.name_of(tmp))
         job.add_stats(before_bytes=before, after_bytes=after)
         progress(100, "Selesai")
 
@@ -215,7 +215,7 @@ def resize_image(job: Job) -> None:
             resized.save(tmp, fmt, **kwargs)
         except OSError as exc:
             raise EngineError("CONVERSION_FAILED", f"Gagal menyimpan {src.name} sebagai {ext.upper()}.") from exc
-        job.deliver(tmp, job.out_dir_for(src) / tmp.name)
+        job.deliver(tmp, job.out_dir_for(src) / job.name_of(tmp))
         job.add_stats(files=1)
         progress(100, "Selesai")
 

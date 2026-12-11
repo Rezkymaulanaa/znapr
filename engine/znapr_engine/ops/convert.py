@@ -124,7 +124,7 @@ def office_to_pdf(job: Job) -> None:
     def one(src: Path, progress) -> None:
         progress(10, f"Mengubah {src.name}")
         tmp = office_file_to_pdf(src, job)
-        job.deliver(tmp, job.out_dir_for(src) / tmp.name)
+        job.deliver(tmp, job.out_dir_for(src) / job.name_of(tmp))
         job.add_stats(files=1)
         progress(100, "Selesai")
 
@@ -147,7 +147,7 @@ def pdf_to_word(job: Job) -> None:
             raise EngineError("CONVERSION_FAILED", f"Gagal mengubah {src.name} ke Word.") from exc
         finally:
             cv.close()
-        job.deliver(tmp, job.out_dir_for(src) / tmp.name)
+        job.deliver(tmp, job.out_dir_for(src) / job.name_of(tmp))
         job.add_stats(files=1)
         progress(100, "Selesai")
 
@@ -191,5 +191,5 @@ def combine_to_pdf(job: Job) -> None:
     finally:
         for pdf in opened:
             pdf.close()
-    job.deliver(out_tmp, job.out_dir_for(job.inputs[0]) / out_tmp.name)
+    job.deliver(out_tmp, job.out_dir_for(job.inputs[0]) / job.name_of(out_tmp))
     job.add_stats(pages=pages)

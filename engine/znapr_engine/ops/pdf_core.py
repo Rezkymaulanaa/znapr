@@ -11,7 +11,7 @@ import pikepdf
 
 from ..errors import EngineError, invalid_option
 from ..job import Job
-from ..naming import merged_name, suffix_for
+from ..naming import fit_child, merged_name, suffix_for
 from ..pdfio import open_pikepdf, pages_from_option, parse_ranges
 from ..tools import NO_WINDOW, find_ghostscript
 
@@ -74,7 +74,7 @@ def compress_pdf(job: Job) -> None:
             shutil.copyfile(src, tmp)
             after = before
             job.note("File sudah optimal.")
-        job.deliver(tmp, job.out_dir_for(src) / tmp.name)
+        job.deliver(tmp, job.out_dir_for(src) / job.name_of(tmp))
         job.add_stats(before_bytes=before, after_bytes=after)
         progress(100, "Selesai")
 
@@ -102,7 +102,7 @@ def merge_pdf(job: Job) -> None:
     finally:
         for pdf in opened:
             pdf.close()
-    job.deliver(tmp, job.out_dir_for(job.inputs[0]) / tmp.name)
+    job.deliver(tmp, job.out_dir_for(job.inputs[0]) / job.name_of(tmp))
     job.add_stats(pages=pages)
 
 
@@ -134,8 +134,8 @@ def split_pdf(job: Job) -> None:
                 progress(i / len(plan) * 95, f"Membuat bagian {label}")
                 part = pikepdf.Pdf.new()
                 part.pages.extend(pdf.pages[start - 1:end])
-                part.save(folder / f"{src.stem}_{label}.pdf")
-        job.deliver(folder, job.out_dir_for(src) / folder.name)
+                part.save(folder / fit_child(folder, f"{src.stem}_{label}.pdf"))
+        job.deliver(folder, job.out_dir_for(src) / job.name_of(folder))
         job.add_stats(files=len(plan))
         progress(100, "Selesai")
 
@@ -160,7 +160,7 @@ def rotate_pdf(job: Job) -> None:
             tmp = job.temp(f"{src.stem}{suffix}.pdf")
             progress(80, "Menyimpan")
             pdf.save(tmp)
-        job.deliver(tmp, job.out_dir_for(src) / tmp.name)
+        job.deliver(tmp, job.out_dir_for(src) / job.name_of(tmp))
         job.add_stats(pages=len(pages))
         progress(100, "Selesai")
 

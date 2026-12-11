@@ -1,4 +1,5 @@
 from datetime import datetime
+from pathlib import Path
 
 import pytest
 
@@ -84,3 +85,56 @@ def test_copy_exclusive_refuses_existing(tmp_path):
     with pytest.raises(FileExistsError):
         _copy_exclusive(src, dst)
     assert dst.read_text() == "ASLI" and src.exists()
+
+
+# ---------- batas panjang path Windows (MAX_PATH) ----------
+
+from znapr_engine.naming import MAX_PATH, shorten  # noqa: E402
+
+LONG = "Lampiran 16 Standar pelayanan pengembangan sumber daya manusia bagi mahasiswa pada PSDM BBKK Makassar tahun anggaran"
+
+
+def test_shorten_keeps_head_tail_and_extension():
+    name = f"{LONG}_compressed.pdf"
+    short = shorten(name, 60)
+    assert len(short) <= 60
+    assert short.startswith("Lampiran 16") and short.endswith("_compressed.pdf") and "…" in short
+    assert shorten("pendek.pdf", 60) == "pendek.pdf"
+
+
+def test_split_long_name_stays_within_max_path(tmp_path, engine):
+    """Regresi M7: Split pada file bernama panjang gagal (INTERNAL) karena path > 260."""
+    from conftest import make_pdf
+
+    deep = tmp_path / "Dokumen Kantor" / "Arsip 2026"
+    deep.mkdir(parents=True)
+    src = make_pdf(deep / f"{LONG}.pdf", pages=4)
+    final, _ = engine("split_pdf", [src], mode="ranges", ranges="1-2, 3")
+    assert final["type"] == "result", final
+    folder = Path(final["outputs"][0])
+    files = sorted(folder.iterdir())
+    assert len(files) == 2
+    assert all(len(str(f)) <= MAX_PATH for f in files)
+    assert files[0].name.endswith("_1-2.pdf") and files[1].name.endswith("_3.pdf")
+
+
+def test_pdf_to_images_and_compress_long_names(tmp_path, engine):
+    from conftest import make_pdf
+
+    src = make_pdf(tmp_path / f"{LONG} {LONG[:40]}.pdf", pages=2)
+    final, _ = engine("pdf_to_images", [src], dpi=72)
+    assert final["type"] == "result", final
+    assert all(len(str(f)) <= MAX_PATH for f in Path(final["outputs"][0]).iterdir())
+    final, _ = engine("rotate_pdf", [src], angle="right")
+    assert final["type"] == "result", final
+    out = Path(final["outputs"][0])
+    assert len(str(out)) <= MAX_PATH and out.name.endswith("_rotated.pdf")
+
+
+def test_output_folder_too_deep_reports_write_failed(tmp_path, engine):
+    from conftest import make_pdf
+
+    src = make_pdf(tmp_path / "a.pdf")
+    deep = tmp_path / ("x" * 60) / ("y" * 60) / ("z" * 60)
+    final, _ = engine("rotate_pdf", [src], output_dir=deep, angle="right")
+    assert final["code"] == "WRITE_FAILED", final

@@ -108,7 +108,7 @@ def watermark_pdf(job: Job) -> None:
             count = doc.page_count
         finally:
             doc.close()
-        job.deliver(tmp, job.out_dir_for(src) / tmp.name)
+        job.deliver(tmp, job.out_dir_for(src) / job.name_of(tmp))
         job.add_stats(pages=count)
         progress(100, "Selesai")
 
@@ -196,7 +196,7 @@ def page_numbers(job: Job) -> None:
             save_pymupdf(doc, tmp)
         finally:
             doc.close()
-        job.deliver(tmp, job.out_dir_for(src) / tmp.name)
+        job.deliver(tmp, job.out_dir_for(src) / job.name_of(tmp))
         job.add_stats(pages=numbered)
         progress(100, "Selesai")
 

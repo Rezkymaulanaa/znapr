@@ -29,6 +29,7 @@ class Job:
     _messages: list[str] = field(default_factory=list, init=False)
     #: Data tambahan untuk operasi bantu (inspect, thumbnails, preview), ikut di event result.
     extra: dict = field(default_factory=dict, init=False)
+    _names: dict = field(default_factory=dict, init=False)
 
     def __post_init__(self) -> None:
         base = Path(tempfile.gettempdir()) / "znapr"
@@ -39,10 +40,21 @@ class Job:
     # ---------- folder & file ----------
 
     def temp(self, name: str) -> Path:
-        """Path di folder sementara job (folder induk dibuat otomatis)."""
-        path = self.temp_root / uuid.uuid4().hex[:8] / name
+        """Path PENDEK di folder sementara job untuk hasil bernama `name`.
+
+        Nama asli bisa sangat panjang; dua nama panjang dalam satu path (mis. folder Split
+        berisi file) mudah melewati batas 260 karakter Windows. Jadi file sementara memakai
+        nama pendek (ekstensi tetap), dan nama aslinya diambil lewat `name_of()` saat dikirim.
+        """
+        ext = Path(name).suffix if "." in name and len(Path(name).suffix) <= 6 else ""
+        path = self.temp_root / uuid.uuid4().hex[:8] / f"{'f' if ext else 'd'}{ext}"
         path.parent.mkdir(parents=True, exist_ok=True)
+        self._names[path] = name
         return path
+
+    def name_of(self, temp_path: Path) -> str:
+        """Nama hasil yang dimaksud untuk path sementara dari `temp()`."""
+        return self._names.get(temp_path, temp_path.name)
 
     def out_dir_for(self, source: Path) -> Path:
         """Lokasi hasil: folder tetap dari Pengaturan, atau folder yang sama dengan file sumber."""

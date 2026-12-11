@@ -63,7 +63,7 @@ def ocr(job: Job) -> None:
         finally:
             out.close()
             source.close()
-        job.deliver(tmp, job.out_dir_for(src) / tmp.name)
+        job.deliver(tmp, job.out_dir_for(src) / job.name_of(tmp))
         job.add_stats(pages=count)
         progress(100, "Selesai")
 

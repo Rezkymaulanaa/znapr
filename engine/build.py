@@ -72,6 +72,9 @@ def main() -> int:
         doc.new_page().insert_text((72, 72), "Znapr dokumen uji", fontsize=28)
         doc.save(src)
         doc.close()
+        # Nama sangat panjang: Split membuat folder + file bernama panjang (batas 260 karakter).
+        long_src = d / ("Lampiran 16 Standar pelayanan pengembangan sumber daya manusia bagi mahasiswa pada PSDM BBKK Makassar – tahun anggaran 2026.pdf")
+        shutil.copy2(src, long_src)
         img = d / "foto – é.jpg"
         Image.new("RGB", (400, 200), (30, 120, 200)).save(img)
         docx = d / "memo.docx"
@@ -84,6 +87,7 @@ def main() -> int:
             ("compress_pdf", [src], {}),
             ("pdf_to_word", [src], {}),
             ("rotate_pdf", [src], {"angle": "right"}),
+            ("split_pdf", [long_src], {"mode": "each"}),
             ("pdf_to_images", [src], {"dpi": 72}),
             ("watermark_pdf", [src], {"text": "UJI"}),
             ("lock_pdf", [src], {"new_password": "x"}),

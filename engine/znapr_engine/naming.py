@@ -30,6 +30,36 @@ def suffix_for(op: str, options: dict) -> str:
     return SUFFIX.get(op, "")
 
 
+# Batas panjang path Windows tanpa dukungan long path (MAX_PATH = 260, termasuk NUL).
+MAX_PATH = 259
+# Cadangan untuk penanda " (99)" saat nama sudah dipakai.
+_COUNTER_ROOM = 5
+# Karakter terakhir nama (sebelum ekstensi) yang dipertahankan saat dipendekkan: akhiran
+# seperti "_compressed", "_1-3", "_hal-01" berada di sini.
+_KEEP_TAIL = 12
+
+
+def shorten(name: str, max_len: int, is_dir: bool = False) -> str:
+    """Pendekkan nama agar panjangnya <= max_len: awal nama + "…" + akhir nama (+ ekstensi).
+
+    Nama yang sudah cukup pendek dikembalikan apa adanya.
+    """
+    if len(name) <= max_len:
+        return name
+    p = Path(name)
+    stem, ext = (name, "") if is_dir or not p.suffix else (p.stem, p.suffix)
+    tail = stem[-_KEEP_TAIL:] if len(stem) > _KEEP_TAIL else ""
+    head_len = max_len - len(ext) - len(tail) - 1  # 1 = "…"
+    if head_len < 8:
+        raise OSError(f"Folder tujuan terlalu panjang untuk menyimpan {name!r}.")
+    return f"{stem[:head_len].rstrip()}…{tail}{ext}"
+
+
+def fit_child(folder: Path, name: str, reserve: int = 0) -> str:
+    """Nama file di dalam `folder` yang muat dalam batas path Windows."""
+    return shorten(name, MAX_PATH - len(str(folder)) - 1 - reserve)
+
+
 def merged_name(now: datetime | None = None) -> str:
     """`merged_YYYYMMDD-HHmm.pdf`."""
     now = now or datetime.now()
@@ -80,15 +110,34 @@ def deliver(temp_path: Path, final_path: Path) -> Path:
     Tidak pernah menimpa apa pun, juga saat dua job paralel menghasilkan nama yang sama:
     di Windows `os.rename` gagal jika tujuan sudah ada (atomik), lalu nama berikutnya dicoba.
     Beda drive (mis. %TEMP% di C: dan hasil di D:) disalin dengan mode buat-baru-saja.
+
+    Nama yang akan membuat path melewati batas 260 karakter Windows dipendekkan (juga nama
+    file di dalam folder hasil). Jika folder tujuan sendiri terlalu panjang → OSError.
     """
     final_path.parent.mkdir(parents=True, exist_ok=True)
     is_dir = temp_path.is_dir()
+    parent = final_path.parent
+    if is_dir:
+        # Sisakan ruang untuk nama file di dalam folder (minimal ±40 karakter).
+        longest_child = max((len(c.name) for c in temp_path.iterdir()), default=0)
+        room = min(longest_child, 40) + 1
+        name = shorten(final_path.name, MAX_PATH - len(str(parent)) - 1 - _COUNTER_ROOM - room, is_dir=True)
+    else:
+        name = shorten(final_path.name, MAX_PATH - len(str(parent)) - 1 - _COUNTER_ROOM)
+    final_path = parent / name
+
     n = 0
     while True:
         target = _candidate(final_path, n, is_dir)
         n += 1
         if target.exists():
             continue
+        if is_dir:
+            # Pendekkan nama file di dalam folder agar muat di lokasi akhir.
+            for child in list(temp_path.iterdir()):
+                fitted = fit_child(target, child.name)
+                if fitted != child.name:
+                    child.rename(child.with_name(fitted))
         try:
             os.rename(temp_path, target)
             return target
