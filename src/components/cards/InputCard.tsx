@@ -54,11 +54,17 @@ function CardView({ card }: { card: CardState }) {
   const ref = useRef<HTMLFormElement>(null);
   const [pos, setPos] = useState({ left: 0, top: 0 });
   useLayoutEffect(() => {
-    const h = ref.current?.offsetHeight ?? 300;
-    setPos({
-      left: Math.min(Math.max(card.anchor.x - CARD_W / 2, 16), window.innerWidth - CARD_W - 16),
-      top: Math.min(Math.max(card.anchor.y - 48, 16), Math.max(16, window.innerHeight - h - 16)),
-    });
+    const place = () => {
+      const h = ref.current?.offsetHeight ?? 300;
+      setPos({
+        left: Math.max(16, Math.min(card.anchor.x - CARD_W / 2, window.innerWidth - CARD_W - 16)),
+        top: Math.max(16, Math.min(card.anchor.y - 48, window.innerHeight - h - 16)),
+      });
+    };
+    place();
+    // Overlay bisa berubah ukuran setelah kartu dibuat (mis. ditampilkan ulang dari posisi parkir).
+    window.addEventListener("resize", place);
+    return () => window.removeEventListener("resize", place);
   }, [card.anchor.x, card.anchor.y]);
 
   // Fokus otomatis ke kontrol pertama (PRD 9.5).

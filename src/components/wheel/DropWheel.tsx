@@ -10,6 +10,8 @@ interface DropWheelProps {
   onAction: (action: Action, files: string[], anchor: { x: number; y: number }) => void;
   /** Status drag untuk area drop di halaman (hover highlight). */
   onDragState?: (dragging: boolean) => void;
+  /** Drag keluar jendela, atau dilepas di hub / luar roda / irisan nonaktif. */
+  onCancel?: () => void;
 }
 
 interface Session {
@@ -33,7 +35,7 @@ const OUTSIDE: Hit = { zone: "outside" };
  * enter → roda muncul di posisi kursor, over → hit-testing, drop → aksi atau batal.
  * Komponen yang sama akan dipakai di jendela overlay global (M4).
  */
-export default function DropWheel({ onAction, onDragState }: DropWheelProps) {
+export default function DropWheel({ onAction, onDragState, onCancel }: DropWheelProps) {
   const [session, setSession] = useState<Session | null>(null);
   const [hit, setHit] = useState<Hit>(OUTSIDE);
   const [openGroup, setOpenGroup] = useState<number | null>(null);
@@ -51,6 +53,8 @@ export default function DropWheel({ onAction, onDragState }: DropWheelProps) {
   onActionRef.current = onAction;
   const onDragRef = useRef(onDragState);
   onDragRef.current = onDragState;
+  const onCancelRef = useRef(onCancel);
+  onCancelRef.current = onCancel;
 
   const clearDwell = () => {
     window.clearTimeout(dwellTimer.current);
@@ -129,6 +133,7 @@ export default function DropWheel({ onAction, onDragState }: DropWheelProps) {
         setExit("cancel");
         reset();
         onDragRef.current?.(false);
+        onCancelRef.current?.();
       } else if (p.type === "drop" && s) {
         onDragRef.current?.(false);
         const local = toLocal(p.position, s.center);
@@ -143,6 +148,7 @@ export default function DropWheel({ onAction, onDragState }: DropWheelProps) {
         if (!action) {
           setExit("cancel");
           reset();
+          onCancelRef.current?.();
           return;
         }
         // Denyut irisan + riak (180 ms), lalu roda "tersedot" ke arah pil progres.

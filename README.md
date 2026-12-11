@@ -59,7 +59,7 @@ engine/         Engine pemrosesan Python (sidecar)
 - [x] M1: Engine Python + pytest
 - [x] M2: Roda di jendela cadangan
 - [x] M3: Kartu input & job
-- [ ] M4: Pemicu global dari Explorer
+- [x] M4: Pemicu global dari Explorer
 - [ ] M5: Dependensi (Office, LibreOffice, Tesseract)
 - [ ] M6: Pengaturan & poles
 - [ ] M7: Rilis

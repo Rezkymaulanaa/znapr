@@ -14,7 +14,11 @@ pub const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 /// Mode pengembangan: Python di engine/.venv. Bisa diganti lewat ZNAPR_ENGINE_PYTHON.
 #[cfg(debug_assertions)]
 fn engine_command() -> Result<Command, String> {
-    let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..").join("engine");
+    // Tanpa ".." di path: Python membandingkan sys.prefix secara harfiah dan memberi peringatan.
+    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .expect("src-tauri punya folder induk")
+        .join("engine");
     let python = std::env::var_os("ZNAPR_ENGINE_PYTHON")
         .map(PathBuf::from)
         .unwrap_or_else(|| dir.join(".venv").join("Scripts").join("python.exe"));

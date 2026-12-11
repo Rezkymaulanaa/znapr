@@ -8,11 +8,8 @@ use tauri::{
     AppHandle, Emitter, Manager, Wry,
 };
 
-/// Status pemicu global. Dibaca oleh hook (M4) dan bisa dijeda dari menu tray.
-#[derive(Default)]
-pub struct TriggerState {
-    pub paused: AtomicBool,
-}
+/// Pemicu global dijeda dari menu tray. Atomik global agar bisa dibaca langsung oleh thread hook.
+pub static PAUSED: AtomicBool = AtomicBool::new(false);
 
 /// Halaman di jendela utama yang bisa dibuka dari tray.
 pub const ROUTE_HOME: &str = "home";
@@ -73,8 +70,7 @@ pub fn setup(app: &AppHandle) -> tauri::Result<()> {
             "history" => show_main(app, ROUTE_HISTORY),
             "settings" => show_main(app, ROUTE_SETTINGS),
             "toggle" => {
-                let state = app.state::<TriggerState>();
-                let paused = !state.paused.fetch_xor(true, Ordering::SeqCst);
+                let paused = !PAUSED.fetch_xor(true, Ordering::SeqCst);
                 let _ = toggle.set_text(toggle_label(paused));
                 let _ = app.emit("trigger-paused", paused);
             }

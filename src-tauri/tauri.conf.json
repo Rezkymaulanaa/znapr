@@ -35,6 +35,23 @@
         "focus": false,
         "focusable": false,
         "visible": false
+      },
+      {
+        "label": "overlay",
+        "title": "Znapr — roda",
+        "url": "overlay.html",
+        "width": 16,
+        "height": 16,
+        "resizable": false,
+        "decorations": false,
+        "transparent": true,
+        "shadow": false,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "focus": false,
+        "visible": true,
+        "x": -32000,
+        "y": -32000
       }
     ],
     "security": {

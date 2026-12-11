@@ -8,10 +8,10 @@ const host = process.env.TAURI_DEV_HOST;
 export default defineConfig(() => ({
   plugins: [react()],
 
-  // Dua halaman: jendela utama (index.html) dan pil progres (pill.html).
+  // Tiga halaman: jendela utama, pil progres, dan overlay roda global.
   build: {
     rollupOptions: {
-      input: { main: "index.html", pill: "pill.html" },
+      input: { main: "index.html", pill: "pill.html", overlay: "overlay.html" },
     },
   },
 
