@@ -1,3 +1,4 @@
+mod deps;
 #[cfg(debug_assertions)]
 mod diag;
 mod engine;
@@ -37,6 +38,7 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .manage(jobs::Jobs::default())
         .manage(history::History::default())
+        .manage(deps::Deps::default())
         .setup(|app| {
             tray::setup(app.handle())?;
             overlay::init(app.handle());
@@ -46,8 +48,12 @@ pub fn run() {
                 let handle = app.handle().clone();
                 std::thread::spawn(move || {
                     std::thread::sleep(std::time::Duration::from_secs(6));
-                    diag::report(&handle, "6s setelah start");
-                    diag::safety(&handle);
+                    if std::env::var("ZNAPR_DIAG").as_deref() == Ok("ocr") {
+                        diag::ocr_install(&handle);
+                    } else {
+                        diag::report(&handle, "6s setelah start");
+                        diag::safety(&handle);
+                    }
                     std::process::exit(0);
                 });
             }
@@ -67,6 +73,9 @@ pub fn run() {
             overlay::overlay_card,
             overlay::overlay_busy,
             overlay::show_toast,
+            deps::get_deps,
+            deps::install_dep,
+            deps::cancel_dep,
         ])
         .build(tauri::generate_context!())
         .expect("gagal menjalankan Znapr")

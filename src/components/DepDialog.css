@@ -1,0 +1,38 @@
+/* Dialog unduhan: di tengah jendela (bukan di titik drop seperti kartu input). */
+.dep-dialog {
+  left: 50%;
+  top: 50%;
+  width: 360px;
+  margin-left: -180px;
+  margin-top: -120px;
+}
+
+.dep-text {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.dep-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.dep-progress .job-progress {
+  margin-top: 0;
+}
+
+/* Progres tanpa ukuran total (mis. saat mencari versi / memasang): animasi bolak-balik. */
+.job-progress-bar[data-indeterminate="true"] {
+  animation: dep-indeterminate 1.2s ease-in-out infinite;
+}
+
+@keyframes dep-indeterminate {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(300%);
+  }
+}

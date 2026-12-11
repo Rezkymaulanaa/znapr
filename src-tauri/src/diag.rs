@@ -69,3 +69,58 @@ pub fn safety(app: &AppHandle) {
     std::thread::sleep(Duration::from_millis(50));
     eprintln!("[diag] setelah escape: {:?}", overlay_rect(app));
 }
+
+/// Uji unduhan paket OCR: batal di tengah jalan, lalu unduh penuh + verifikasi + deteksi ulang.
+pub fn ocr_install(app: &AppHandle) {
+    let dir = std::path::PathBuf::from(std::env::var_os("LOCALAPPDATA").unwrap())
+        .join("Znapr")
+        .join("tessdata");
+    let backup = dir.with_file_name("tessdata.bak-diag");
+    let _ = std::fs::remove_dir_all(&backup);
+    if dir.exists() {
+        std::fs::rename(&dir, &backup).expect("pindahkan tessdata");
+    }
+    let handle = app.clone();
+    let dir_in = dir.clone();
+    tauri::async_runtime::block_on(async move {
+        let dir = dir_in;
+        // 1) Batal: setel flag segera setelah unduhan mulai.
+        let h2 = handle.clone();
+        let canceller = std::thread::spawn(move || {
+            std::thread::sleep(std::time::Duration::from_millis(300));
+            crate::deps::cancel_dep("ocr".into());
+            drop(h2);
+        });
+        let r = crate::deps::install_dep(handle.clone(), "ocr".into()).await;
+        canceller.join().unwrap();
+        let leftovers: Vec<_> = std::fs::read_dir(&dir)
+            .map(|d| d.flatten().map(|e| e.file_name()).collect())
+            .unwrap_or_default();
+        eprintln!(
+            "[diag] batal: {:?} | sisa file: {:?}",
+            r.as_ref().err(),
+            leftovers
+        );
+        // 2) Unduh penuh.
+        let t = std::time::Instant::now();
+        let r = crate::deps::install_dep(handle.clone(), "ocr".into()).await;
+        match r {
+            Ok(status) => eprintln!(
+                "[diag] unduh OK dalam {} ms | tessdata terdeteksi: {}",
+                t.elapsed().as_millis(),
+                status["tessdata"]
+            ),
+            Err(e) => eprintln!("[diag] unduh GAGAL: {e}"),
+        }
+    });
+    let installed_ok = ["ind", "eng"]
+        .iter()
+        .all(|l| dir.join(format!("{l}.traineddata")).is_file());
+    if installed_ok {
+        let _ = std::fs::remove_dir_all(&backup);
+    } else if backup.exists() {
+        let _ = std::fs::remove_dir_all(&dir);
+        let _ = std::fs::rename(&backup, &dir); // kembalikan data lama
+    }
+    eprintln!("[diag] tessdata akhir lengkap: {installed_ok}");
+}

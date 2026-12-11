@@ -14,6 +14,7 @@ import { startAction } from "../lib/runAction";
 import { useJobSync } from "../lib/jobs";
 import DropWheel from "../components/wheel/DropWheel";
 import InputCard from "../components/cards/InputCard";
+import DepDialog from "../components/DepDialog";
 import JobList from "../components/JobList";
 import History from "./History";
 import Settings from "./Settings";
@@ -106,6 +107,7 @@ export default function MainWindow() {
       />
 
       <InputCard />
+      <DepDialog />
 
       <AnimatePresence>
         {notice && (

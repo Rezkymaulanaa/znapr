@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import type { Action } from "./actions";
+import type { DepKind } from "./deps";
 import type { FileInfo } from "./engine";
 import type { JobInfo } from "./jobs";
 
@@ -17,12 +18,21 @@ export interface CardState {
   anchor: { x: number; y: number };
 }
 
+/** Dialog persetujuan unduhan komponen (PRD 8.5); aksi dilanjutkan setelah terpasang. */
+export interface DepDialogState {
+  kind: DepKind;
+  action: Action;
+  files: string[];
+  anchor: { x: number; y: number };
+}
+
 interface AppState {
   route: Route;
   triggerPaused: boolean;
   dragging: boolean;
   jobs: JobInfo[];
   card: CardState | null;
+  depDialog: DepDialogState | null;
   notice: string | null;
   setRoute: (route: Route) => void;
   setTriggerPaused: (paused: boolean) => void;
@@ -31,6 +41,8 @@ interface AppState {
   upsertJob: (job: JobInfo) => void;
   openCard: (card: CardState) => void;
   closeCard: () => void;
+  openDepDialog: (d: DepDialogState) => void;
+  closeDepDialog: () => void;
   showNotice: (message: string) => void;
 }
 
@@ -47,6 +59,7 @@ export const useAppStore = create<AppState>((set) => ({
   dragging: false,
   jobs: [],
   card: null,
+  depDialog: null,
   notice: null,
   setRoute: (route) => set({ route }),
   setTriggerPaused: (triggerPaused) => set({ triggerPaused }),
@@ -62,6 +75,8 @@ export const useAppStore = create<AppState>((set) => ({
     }),
   openCard: (card) => set({ card }),
   closeCard: () => set({ card: null }),
+  openDepDialog: (depDialog) => set({ depDialog }),
+  closeDepDialog: () => set({ depDialog: null }),
   showNotice: (notice) => {
     window.clearTimeout(noticeTimer);
     set({ notice });

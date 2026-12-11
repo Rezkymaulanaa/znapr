@@ -1,4 +1,5 @@
 import { byName, type Action, type EngineRequest } from "./actions";
+import { getDeps, missingDep } from "./deps";
 import { inspectFiles } from "./engine";
 import { fileNameOf, kindOf } from "./fileTypes";
 import { enqueueJob } from "./jobs";
@@ -27,9 +28,17 @@ export async function submitAction(
  * PDF terkunci selalu meminta password lebih dulu, kecuali untuk aksi Buka kunci (PRD 6).
  */
 export async function startAction(dropped: string[], action: Action, anchor: { x: number; y: number }): Promise<void> {
-  const { openCard, showNotice } = useAppStore.getState();
+  const { openCard, showNotice, openDepDialog } = useAppStore.getState();
   // Urutan default = urutan nama file (PRD PDF-02); kartu input bisa mengubahnya.
   const files = byName(dropped);
+
+  // Komponen yang belum terpasang (LibreOffice / paket OCR): tawarkan unduh dulu (PRD 8.5, 12).
+  const deps = await getDeps().catch(() => null);
+  const missing = deps ? missingDep(action, files, deps) : null;
+  if (missing) {
+    openDepDialog({ kind: missing, action, files, anchor });
+    return;
+  }
   const pdfs = files.filter((f) => kindOf(f) === "pdf");
   const info = pdfs.length ? ((await inspectFiles(pdfs)) ?? []) : [];
 

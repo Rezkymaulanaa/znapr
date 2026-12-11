@@ -4,6 +4,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import DropWheel from "../components/wheel/DropWheel";
 import InputCard from "../components/cards/InputCard";
+import DepDialog from "../components/DepDialog";
 import { startAction } from "../lib/runAction";
 import { useAppStore } from "../lib/store";
 
@@ -17,7 +18,8 @@ import { useAppStore } from "../lib/store";
  * setelah aksi diserahkan atau dibatalkan.
  */
 export default function Overlay() {
-  const card = useAppStore((s) => s.card);
+  // Kartu input atau dialog unduhan: keduanya butuh overlay tetap tampil dan fokus keyboard.
+  const card = useAppStore((s) => s.card ?? s.depDialog);
   const notice = useAppStore((s) => s.notice);
   const cardShown = useRef(false);
 
@@ -28,6 +30,7 @@ export default function Overlay() {
     const reset = () => {
       cardShown.current = false;
       useAppStore.getState().closeCard();
+      useAppStore.getState().closeDepDialog();
     };
     const offShow = listen("overlay-show", reset);
     const offParked = listen("overlay-parked", reset);
@@ -53,7 +56,8 @@ export default function Overlay() {
     if (!notice) return;
     void invoke("show_toast", { title: "Znapr", body: notice });
     useAppStore.setState({ notice: null });
-    if (!useAppStore.getState().card) park();
+    const st = useAppStore.getState();
+    if (!st.card && !st.depDialog) park();
   }, [notice]);
 
   return (
@@ -64,11 +68,13 @@ export default function Overlay() {
           await invoke("overlay_busy");
           await startAction(files, action, anchor);
           // Tanpa kartu: aksi sudah masuk antrean (progres di pil). Beri waktu animasi "tersedot".
-          if (!useAppStore.getState().card) window.setTimeout(park, 280);
+          const st = useAppStore.getState();
+          if (!st.card && !st.depDialog) window.setTimeout(park, 280);
         }}
         onCancel={() => window.setTimeout(park, 160)}
       />
       <InputCard />
+      <DepDialog />
     </MotionConfig>
   );
 }

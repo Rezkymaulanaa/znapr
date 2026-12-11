@@ -64,6 +64,15 @@ def test_office_to_pdf(tmp_path, engine):
     assert "Halo Znapr" in page_texts(out)[0]
 
 
+@pytest.mark.skipif(find_soffice() is None, reason="LibreOffice tidak terpasang")
+def test_office_to_pdf_via_libreoffice(tmp_path, engine):
+    """Jalur cadangan untuk laptop tanpa Microsoft Office (PRD M5)."""
+    src = _make_docx(tmp_path / "memo.docx")
+    final, _ = engine("office_to_pdf", [src], office_engine="libreoffice")
+    assert final["type"] == "result", final
+    assert "Halo Znapr" in page_texts(Path(final["outputs"][0]))[0]
+
+
 def test_office_to_pdf_without_any_engine(tmp_path, engine, monkeypatch):
     import znapr_engine.ops.convert as convert
 
