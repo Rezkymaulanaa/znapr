@@ -157,3 +157,23 @@ def test_cli_detect():
     assert code == 0
     detect = next(e for e in events if e["type"] == "detect")
     assert set(detect) >= {"ghostscript", "ms_office", "libreoffice", "tessdata"}
+
+
+def test_cli_stdin_unicode_filename_without_utf8_mode(tmp_path):
+    """Exe PyInstaller mengabaikan PYTHONUTF8; stdin harus tetap dibaca sebagai UTF-8.
+
+    Regresi M7: "Kalender 00 – Sampul.pdf" terbaca "00 â€“ Sampul.pdf" → FILE_NOT_FOUND.
+    """
+    import os
+
+    src = make_pdf(tmp_path / "Kalender 00 – Sampul é.pdf")
+    env = {k: v for k, v in os.environ.items() if not k.startswith("PYTHON")}
+    env["PYTHONUTF8"] = "0"  # paksa mode non-UTF-8 seperti exe beku
+    request = json.dumps({"op": "rotate_pdf", "inputs": [str(src)], "options": {"angle": "right"}}, ensure_ascii=False)
+    proc = subprocess.run(
+        [sys.executable, "-m", "znapr_engine", "-"],
+        cwd=ENGINE_DIR, input=request.encode("utf-8"), capture_output=True, env=env,
+    )
+    last = json.loads(proc.stdout.decode("utf-8").strip().splitlines()[-1])
+    assert last["type"] == "result", last
+    assert Path(last["outputs"][0]).name == "Kalender 00 – Sampul é_rotated.pdf"

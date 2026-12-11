@@ -109,11 +109,12 @@ fn run_inner(
     // stderr dibaca di thread terpisah agar buffer-nya tidak penuh dan memblokir engine.
     let mut stderr = child.stderr.take();
     let stderr_thread = std::thread::spawn(move || {
-        let mut text = String::new();
+        // Baca sebagai byte lalu ubah toleran: log pustaka bisa berisi byte non-UTF-8.
+        let mut bytes = Vec::new();
         if let Some(s) = stderr.as_mut() {
-            let _ = s.read_to_string(&mut text);
+            let _ = s.read_to_end(&mut bytes);
         }
-        text
+        String::from_utf8_lossy(&bytes).into_owned()
     });
 
     let stdout = child.stdout.take().ok_or("stdout engine tidak tersedia")?;

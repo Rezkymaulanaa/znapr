@@ -51,7 +51,7 @@ def main() -> int:
     print(f"\nEngine: {OUT}  ({size_mb(OUT):.0f} MB)")
 
     # Uji asap dengan exe hasil build (bukan Python venv).
-    detect = subprocess.run([str(exe), json.dumps({"op": "detect"})], capture_output=True, text=True, encoding="utf-8")
+    detect = subprocess.run([str(exe), json.dumps({"op": "detect"})], capture_output=True, text=True, encoding="utf-8", errors="replace")
     events = [json.loads(line) for line in detect.stdout.splitlines() if line.strip()]
     found = next((e for e in events if e.get("type") == "detect"), None)
     print("detect:", json.dumps(found, ensure_ascii=False))
@@ -66,12 +66,13 @@ def main() -> int:
         from PIL import Image
 
         d = Path(tmp)
-        src = d / "uji.pdf"
+        # Nama non-ASCII: exe beku mengabaikan PYTHONUTF8, jadi ini menguji decode stdin UTF-8.
+        src = d / "uji – dokumen é.pdf"
         doc = pymupdf.open()
         doc.new_page().insert_text((72, 72), "Znapr dokumen uji", fontsize=28)
         doc.save(src)
         doc.close()
-        img = d / "foto.jpg"
+        img = d / "foto – é.jpg"
         Image.new("RGB", (400, 200), (30, 120, 200)).save(img)
         docx = d / "memo.docx"
         with zipfile.ZipFile(docx, "w") as z:
@@ -96,9 +97,11 @@ def main() -> int:
         if found.get("ms_office", {}).get("word") or found.get("libreoffice"):
             cases.append(("office_to_pdf", [docx], {}))
         for op, inputs, options in cases:
+            # Sama seperti Rust (engine.rs): perintah lewat stdin sebagai UTF-8.
+            request = json.dumps({"op": op, "inputs": [str(p) for p in inputs], "options": options}, ensure_ascii=False)
             run = subprocess.run(
-                [str(exe), json.dumps({"op": op, "inputs": [str(p) for p in inputs], "options": options})],
-                capture_output=True, text=True, encoding="utf-8",
+                [str(exe), "-"],
+                input=request, capture_output=True, text=True, encoding="utf-8", errors="replace",
             )
             lines = run.stdout.strip().splitlines()
             last = json.loads(lines[-1]) if lines else {"type": "error", "message": "tanpa keluaran"}

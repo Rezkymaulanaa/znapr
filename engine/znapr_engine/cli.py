@@ -91,9 +91,16 @@ def main(argv: list[str] | None = None) -> int:
     protocol = sys.stdout
     if hasattr(protocol, "reconfigure"):
         protocol.reconfigure(encoding="utf-8")
+    # Log di stderr juga UTF-8 (exe beku memakai cp1252 bila tidak diatur), agar nama file
+    # non-ASCII di log pustaka tidak menjadi byte yang tidak bisa dibaca Rust.
+    if hasattr(sys.stderr, "reconfigure"):
+        sys.stderr.reconfigure(encoding="utf-8", errors="replace")
     emit = _writer(protocol)
 
-    raw = argv[0] if argv and argv[0] != "-" else sys.stdin.read()
+    # Baca stdin sebagai byte dan decode UTF-8 secara eksplisit: exe PyInstaller mengabaikan
+    # PYTHONUTF8/PYTHONIOENCODING, sehingga sys.stdin.read() memakai cp1252 dan nama file
+    # non-ASCII (mis. "–", "é") rusak.
+    raw = argv[0] if argv and argv[0] != "-" else sys.stdin.buffer.read().decode("utf-8-sig")
     try:
         request = json.loads(raw)
     except json.JSONDecodeError:
