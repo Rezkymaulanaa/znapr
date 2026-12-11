@@ -90,9 +90,11 @@ fn emit(
     );
 }
 
-/// Folder data OCR milik Znapr (dicari juga oleh engine, lihat tools.py::find_tessdata).
-fn tessdata_dir() -> Option<PathBuf> {
-    std::env::var_os("LOCALAPPDATA").map(|d| PathBuf::from(d).join("Znapr").join("tessdata"))
+/// Folder data OCR: %LOCALAPPDATA%\com.alif.znapr\tessdata — terpisah dari folder program
+/// (installer per-user memasang ke %LOCALAPPDATA%\Znapr) dan ikut terhapus oleh opsi
+/// "Hapus data aplikasi" di uninstaller. Engine juga mencarinya di sini (tools.py).
+fn tessdata_dir(app: &AppHandle) -> Option<PathBuf> {
+    app.path().app_local_data_dir().ok().map(|d| d.join("tessdata"))
 }
 
 async fn detect(app: &AppHandle) -> Result<Value, String> {
@@ -196,7 +198,7 @@ pub async fn install_dep(app: AppHandle, kind: String) -> Result<Value, String> 
 }
 
 async fn install_ocr(app: &AppHandle) -> Result<(), String> {
-    let dir = tessdata_dir().ok_or("Folder data aplikasi tidak ditemukan.")?;
+    let dir = tessdata_dir(app).ok_or("Folder data aplikasi tidak ditemukan.")?;
     std::fs::create_dir_all(&dir)
         .map_err(|e| format!("Tidak bisa membuat folder {}: {e}", dir.display()))?;
     let missing: Vec<_> = OCR_FILES

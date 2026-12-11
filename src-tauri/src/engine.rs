@@ -33,11 +33,16 @@ fn engine_command() -> Result<Command, String> {
     Ok(cmd)
 }
 
-/// Rilis: znapr-engine.exe hasil PyInstaller di samping aplikasi (dibundel di M7).
+/// Rilis: engine hasil PyInstaller (engine/build.py) dibundel installer sebagai resource di
+/// `<folder instal>\engine\znapr-engine.exe`, bersama Ghostscript.
 #[cfg(not(debug_assertions))]
 fn engine_command() -> Result<Command, String> {
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
-    let sidecar = exe.with_file_name("znapr-engine.exe");
+    let sidecar = exe
+        .parent()
+        .ok_or("folder aplikasi tidak ditemukan")?
+        .join("engine")
+        .join("znapr-engine.exe");
     if !sidecar.is_file() {
         return Err(format!("{} tidak ditemukan", sidecar.display()));
     }

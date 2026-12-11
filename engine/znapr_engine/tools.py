@@ -84,6 +84,8 @@ def find_tessdata(languages: list[str]) -> Path | None:
             candidates.append(Path(os.environ[var]))
     local = os.environ.get("LOCALAPPDATA")
     if local:
+        # Lokasi unduhan Znapr (folder data aplikasi), lalu lokasi lama sebelum M7.
+        candidates.append(Path(local) / "com.alif.znapr" / "tessdata")
         candidates.append(Path(local) / "Znapr" / "tessdata")
     candidates.append(_app_dir() / "tessdata")
     for base in _program_dirs():

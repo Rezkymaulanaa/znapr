@@ -45,6 +45,19 @@ cd engine
 
 Aplikasi berjalan di tray. Menutup jendela hanya menyembunyikannya; pakai menu tray → **Keluar** untuk berhenti.
 
+## Membangun installer
+
+```powershell
+# 1. Engine beku (PyInstaller) + Ghostscript, lalu uji asap semua jenis operasi
+cd engine; .venv\Scripts\python build.py; cd ..
+
+# 2. Installer NSIS (per-user, tanpa admin) di src-tauri\target\release\bundle\nsis\ 
+npm run tauri build
+```
+
+Installer menyertakan engine dan Ghostscript; data OCR dan LibreOffice diunduh hanya setelah
+pengguna setuju. Daftar komponen pihak ketiga: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
 ## Struktur
 
 ```

@@ -64,8 +64,7 @@
   "bundle": {
     "active": true,
     "targets": [
-      "nsis",
-      "msi"
+      "nsis"
     ],
     "icon": [
       "icons/32x32.png",
@@ -73,6 +72,33 @@
       "icons/128x128@2x.png",
       "icons/icon.icns",
       "icons/icon.ico"
-    ]
+    ],
+    "publisher": "Alif",
+    "copyright": "© 2026 Alif · AGPL-3.0",
+    "category": "Productivity",
+    "shortDescription": "Alat file PDF & gambar di ujung drag",
+    "longDescription": "Znapr: kompres, gabung, pisah, konversi, OCR, password, watermark, dan nomor halaman langsung dari File Explorer. Semua diproses lokal dan offline.",
+    "license": "AGPL-3.0-only",
+    "licenseFile": "../LICENSE",
+    "resources": {
+      "../engine/dist/znapr-engine/": "engine/"
+    },
+    "windows": {
+      "webviewInstallMode": {
+        "type": "embedBootstrapper"
+      },
+      "nsis": {
+        "installMode": "currentUser",
+        "languages": [
+          "Indonesian",
+          "English"
+        ],
+        "displayLanguageSelector": false,
+        "installerIcon": "icons/icon.ico",
+        "customLanguageFiles": {
+          "Indonesian": "installer/Indonesian.nsh"
+        }
+      }
+    }
   }
 }

@@ -73,7 +73,7 @@ pub fn safety(app: &AppHandle) {
 /// Uji unduhan paket OCR: batal di tengah jalan, lalu unduh penuh + verifikasi + deteksi ulang.
 pub fn ocr_install(app: &AppHandle) {
     let dir = std::path::PathBuf::from(std::env::var_os("LOCALAPPDATA").unwrap())
-        .join("Znapr")
+        .join("com.alif.znapr")
         .join("tessdata");
     let backup = dir.with_file_name("tessdata.bak-diag");
     let _ = std::fs::remove_dir_all(&backup);
