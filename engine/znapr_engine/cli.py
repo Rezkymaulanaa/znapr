@@ -21,6 +21,7 @@ import traceback
 from pathlib import Path
 from typing import Callable, TextIO
 
+from . import i18n
 from .errors import EngineError
 from .job import Job, resolve_inputs
 from .ops import OPS
@@ -35,7 +36,13 @@ def _writer(stream: TextIO) -> Callable[[dict], None]:
 
 
 def run(request: dict, emit: Callable[[dict], None]) -> dict:
-    """Jalankan satu perintah dan kembalikan event terakhir (result/error). Dipakai juga oleh tes."""
+    """Jalankan satu perintah dan kembalikan event terakhir (result/error). Dipakai juga oleh tes.
+
+    `request["lang"] == "en"` → semua pesan diterjemahkan ke English (lihat i18n.py).
+    """
+    i18n.set_lang(request.get("lang") if isinstance(request, dict) else None)
+    raw_emit = emit
+    emit = lambda event: raw_emit(i18n.translate_event(event))  # noqa: E731
     job: Job | None = None
     try:
         if not isinstance(request, dict):

@@ -6,6 +6,7 @@ import { CheckmarkCircle20Regular, ErrorCircle20Regular, FolderOpen20Regular } f
 import { formatBytes } from "../lib/format";
 import type { Failure } from "../lib/engine";
 import { fileNameOf } from "../lib/fileTypes";
+import { locale, t } from "../lib/i18n";
 
 interface Entry {
   id: string;
@@ -20,11 +21,11 @@ interface Entry {
   finishedAt: number;
 }
 
-const timeFmt = new Intl.DateTimeFormat("id-ID", { dateStyle: "medium", timeStyle: "short" });
 
 /** Riwayat 50 aksi terakhir (PRD 11), disimpan oleh Rust (history.rs). */
 export default function History() {
   const [entries, setEntries] = useState<Entry[]>([]);
+  const timeFmt = new Intl.DateTimeFormat(locale(), { dateStyle: "medium", timeStyle: "short" });
 
   useEffect(() => {
     const load = () => invoke<Entry[]>("get_history").then(setEntries).catch(() => {});
@@ -39,18 +40,18 @@ export default function History() {
     <>
       <header className="page-header page-header-row">
         <div>
-          <h2>Riwayat</h2>
-          <p>50 aksi terakhir. File asli tidak pernah diubah.</p>
+          <h2>{t("nav.history")}</h2>
+          <p>{t("history.subtitle")}</p>
         </div>
         {entries.length > 0 && (
           <button className="link-button" onClick={() => invoke("clear_history")}>
-            Hapus riwayat
+            {t("history.clear")}
           </button>
         )}
       </header>
 
       {entries.length === 0 ? (
-        <div className="glass empty">Belum ada aksi.</div>
+        <div className="glass empty">{t("history.empty")}</div>
       ) : (
         <ul className="glass job-list">
           {entries.map((e) => {
@@ -68,7 +69,7 @@ export default function History() {
                     {timeFmt.format(new Date(e.finishedAt))}
                     {first && ` · ${fileNameOf(first)}${e.outputs.length > 1 ? ` +${e.outputs.length - 1}` : ""}`}
                     {before && after && before !== after ? ` · ${formatBytes(before)} → ${formatBytes(after)}` : ""}
-                    {e.status === "error" || (e.message && e.message !== "Selesai") ? ` · ${e.message}` : ""}
+                    {e.message && (e.status === "error" || (e.message !== "Selesai" && e.message !== "Done")) ? ` · ${e.message}` : ""}
                   </div>
                   {e.failures && e.failures.length > 0 && (
                     <ul className="job-failures">
@@ -79,9 +80,9 @@ export default function History() {
                   )}
                 </div>
                 {first && (
-                  <button className="job-action" onClick={() => revealItemInDir(first).catch(() => {})} title="Buka folder">
+                  <button className="job-action" onClick={() => revealItemInDir(first).catch(() => {})} title={t("jobs.open_folder")}>
                     <FolderOpen20Regular />
-                    <span>Buka folder</span>
+                    <span>{t("jobs.open_folder")}</span>
                   </button>
                 )}
               </li>

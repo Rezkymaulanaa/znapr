@@ -43,8 +43,9 @@ export type InputNeed = "none" | "optional" | "required";
 
 export interface Action {
   id: string;
+  /** Kunci kamus (src/lib/i18n.ts); terjemahkan dengan t() saat ditampilkan. */
   label: string;
-  /** Tooltip di bawah roda (PRD 9.3). */
+  /** Kunci kamus untuk tooltip di bawah roda (PRD 9.3). */
   description: string;
   icon: Icon;
   input: InputNeed;
@@ -64,10 +65,10 @@ export type SliceDef = (Action | Group) & { disabled?: boolean };
 
 export interface WheelModel {
   kind: FileKind | "mixed";
-  /** Teks di hub, mis. "3 PDF". */
-  hubLabel: string;
+  /** Jumlah file di hub: kunci jumlah (count.pdf, …) + n, diterjemahkan dengan tn(). */
+  hubCount: { key: string; n: number };
   slices: SliceDef[];
-  /** Pesan pengganti tooltip saat semua irisan nonaktif. */
+  /** Kunci pesan pengganti tooltip saat semua irisan nonaktif. */
   message?: string;
 }
 
@@ -89,98 +90,98 @@ const single = (op: string, options: Record<string, unknown> = {}) =>
 
 const A = {
   compress: {
-    id: "compress_pdf", label: "Compress", icon: ArrowMinimize24Regular, input: "optional",
-    description: "Perkecil ukuran PDF tanpa mengubah isi",
+    id: "compress_pdf", label: "action.compress", icon: ArrowMinimize24Regular, input: "optional",
+    description: "action.compress.desc",
     plan: single("compress_pdf", { level: "medium" }),
   },
   compressAll: {
-    id: "compress_pdf", label: "Compress", icon: ArrowMinimize24Regular, input: "optional",
-    description: "Perkecil ukuran semua PDF",
+    id: "compress_pdf", label: "action.compress", icon: ArrowMinimize24Regular, input: "optional",
+    description: "action.compress_all.desc",
     plan: single("compress_pdf", { level: "medium" }),
   },
   split: {
-    id: "split_pdf", label: "Split", icon: Cut24Regular, input: "required",
-    description: "Pisah PDF per rentang, per halaman, atau setiap N halaman",
+    id: "split_pdf", label: "action.split", icon: Cut24Regular, input: "required",
+    description: "action.split.desc",
     plan: single("split_pdf"),
   },
   rotate: {
-    id: "rotate_pdf", label: "Rotate", icon: ArrowRotateClockwise24Regular, input: "optional",
-    description: "Putar halaman PDF",
+    id: "rotate_pdf", label: "action.rotate", icon: ArrowRotateClockwise24Regular, input: "optional",
+    description: "action.rotate.desc",
     plan: single("rotate_pdf", { angle: "right" }),
   },
   rotateAll: {
-    id: "rotate_pdf", label: "Rotate", icon: ArrowRotateClockwise24Regular, input: "optional",
-    description: "Putar halaman semua PDF",
+    id: "rotate_pdf", label: "action.rotate", icon: ArrowRotateClockwise24Regular, input: "optional",
+    description: "action.rotate_all.desc",
     plan: single("rotate_pdf", { angle: "right" }),
   },
   merge: {
-    id: "merge_pdf", label: "Merge", icon: Merge24Regular, input: "optional",
-    description: "Gabungkan PDF menjadi satu file",
+    id: "merge_pdf", label: "action.merge", icon: Merge24Regular, input: "optional",
+    description: "action.merge.desc",
     plan: (files) => [{ op: "merge_pdf", inputs: files }],
   },
   toWord: {
-    id: "pdf_to_word", label: "Word", icon: DocumentText24Regular, input: "none",
-    description: "Ubah PDF ke Word yang bisa diedit (terbaik untuk PDF berbasis teks)",
+    id: "pdf_to_word", label: "action.to_word", icon: DocumentText24Regular, input: "none",
+    description: "action.to_word.desc",
     plan: single("pdf_to_word"),
   },
   toImages: {
-    id: "pdf_to_images", label: "Gambar", icon: Image24Regular, input: "optional",
-    description: "Setiap halaman jadi gambar JPG/PNG",
+    id: "pdf_to_images", label: "action.to_images", icon: Image24Regular, input: "optional",
+    description: "action.to_images.desc",
     plan: single("pdf_to_images", { dpi: 150, format: "jpg" }),
   },
   lock: {
-    id: "lock_pdf", label: "Kunci", icon: LockClosed24Regular, input: "required",
-    description: "Lindungi PDF dengan password",
+    id: "lock_pdf", label: "action.lock", icon: LockClosed24Regular, input: "required",
+    description: "action.lock.desc",
     plan: single("lock_pdf"),
   },
   unlock: {
-    id: "unlock_pdf", label: "Buka kunci", icon: LockOpen24Regular, input: "required",
-    description: "Hapus password dari PDF (perlu tahu sandinya)",
+    id: "unlock_pdf", label: "action.unlock", icon: LockOpen24Regular, input: "required",
+    description: "action.unlock.desc",
     plan: single("unlock_pdf"),
   },
   watermark: {
-    id: "watermark_pdf", label: "Watermark", icon: TextEffects24Regular, input: "required",
-    description: "Tambahkan teks transparan di setiap halaman",
+    id: "watermark_pdf", label: "action.watermark", icon: TextEffects24Regular, input: "required",
+    description: "action.watermark.desc",
     plan: single("watermark_pdf"),
   },
   ocr: {
-    id: "ocr", label: "OCR", icon: ScanText24Regular, input: "none",
-    description: "Jadikan teks hasil scan bisa dicari dan disalin",
+    id: "ocr", label: "action.ocr", icon: ScanText24Regular, input: "none",
+    description: "action.ocr.desc",
     plan: single("ocr"),
   },
   numbers: {
-    id: "page_numbers", label: "Nomor hal.", icon: NumberSymbol24Regular, input: "optional",
-    description: "Beri nomor halaman",
+    id: "page_numbers", label: "action.numbers", icon: NumberSymbol24Regular, input: "optional",
+    description: "action.numbers.desc",
     plan: single("page_numbers", { position: "bottom_center", format: "n" }),
   },
   officeToPdf: {
-    id: "office_to_pdf", label: "Ke PDF", icon: DocumentPdf24Regular, input: "none",
-    description: "Ubah dokumen Office ke PDF",
+    id: "office_to_pdf", label: "action.office_to_pdf", icon: DocumentPdf24Regular, input: "none",
+    description: "action.office_to_pdf.desc",
     plan: single("office_to_pdf"),
   },
   combine: {
-    id: "combine_to_pdf", label: "Gabung PDF", icon: DocumentMultiple24Regular, input: "optional",
-    description: "Gabungkan semua file menjadi satu PDF",
+    id: "combine_to_pdf", label: "action.combine", icon: DocumentMultiple24Regular, input: "optional",
+    description: "action.combine.desc",
     plan: (files) => [{ op: "combine_to_pdf", inputs: files }],
   },
   imagesToPdf: {
-    id: "images_to_pdf", label: "Ke PDF", icon: DocumentPdf24Regular, input: "optional",
-    description: "Gambar jadi PDF, satu gambar per halaman",
+    id: "images_to_pdf", label: "action.images_to_pdf", icon: DocumentPdf24Regular, input: "optional",
+    description: "action.images_to_pdf.desc",
     plan: (files) => [{ op: "images_to_pdf", inputs: files, options: { page_size: "fit" } }],
   },
   compressImage: {
-    id: "compress_image", label: "Kompres", icon: ArrowMinimize24Regular, input: "optional",
-    description: "Perkecil ukuran file gambar",
+    id: "compress_image", label: "action.compress_image", icon: ArrowMinimize24Regular, input: "optional",
+    description: "action.compress_image.desc",
     plan: single("compress_image", { quality: "medium" }),
   },
   resizeImage: {
-    id: "resize_image", label: "Ubah ukuran", icon: ResizeImage24Regular, input: "required",
-    description: "Ubah lebar atau format gambar, rasio tetap terkunci",
+    id: "resize_image", label: "action.resize_image", icon: ResizeImage24Regular, input: "required",
+    description: "action.resize_image.desc",
     plan: single("resize_image"),
   },
   eachToPdf: {
-    id: "each_to_pdf", label: "Ke PDF", icon: DocumentPdf24Regular, input: "none",
-    description: "Ubah setiap dokumen dan gambar ke PDF masing-masing",
+    id: "each_to_pdf", label: "action.each_to_pdf", icon: DocumentPdf24Regular, input: "none",
+    description: "action.each_to_pdf.desc",
     plan: (files) => {
       const office = files.filter((f) => kindOf(f) === "office");
       const images = files.filter((f) => kindOf(f) === "image");
@@ -194,26 +195,26 @@ const A = {
 } satisfies Record<string, Action>;
 
 const convertGroup: Group = {
-  id: "convert", label: "Convert", icon: ArrowSwap24Regular,
-  description: "Ubah PDF ke Word atau gambar",
+  id: "convert", label: "group.convert", icon: ArrowSwap24Regular,
+  description: "group.convert.desc",
   children: [A.toWord, A.toImages],
 };
 const securityGroup: Group = {
-  id: "security", label: "Keamanan", icon: ShieldLock24Regular,
-  description: "Kunci, buka kunci, atau beri watermark",
+  id: "security", label: "group.security", icon: ShieldLock24Regular,
+  description: "group.security.desc",
   children: [A.lock, A.unlock, A.watermark],
 };
 const moreGroup: Group = {
-  id: "more", label: "Lainnya", icon: MoreHorizontal24Regular,
-  description: "OCR dan nomor halaman",
+  id: "more", label: "group.more", icon: MoreHorizontal24Regular,
+  description: "group.more.desc",
   children: [A.ocr, A.numbers],
 };
 
-const KIND_NAME: Record<FileKind, string> = {
-  pdf: "PDF",
-  office: "dokumen",
-  image: "gambar",
-  unsupported: "file",
+const COUNT_KEY: Record<FileKind, string> = {
+  pdf: "count.pdf",
+  office: "count.office",
+  image: "count.image",
+  unsupported: "count.file",
 };
 
 /** Isi roda berdasarkan jenis file yang di-drag (PRD Bagian 6). */
@@ -224,24 +225,24 @@ export function buildWheel(files: string[]): WheelModel {
   if (n === 0 || kinds.has("unsupported")) {
     return {
       kind: "unsupported",
-      hubLabel: `${n} ${KIND_NAME.unsupported}`,
+      hubCount: { key: COUNT_KEY.unsupported, n },
       slices: [A.combine, A.eachToPdf].map((s) => ({ ...s, disabled: true })),
-      message: "Jenis file ini belum didukung",
+      message: "wheel.unsupported",
     };
   }
   if (kinds.size > 1) {
-    return { kind: "mixed", hubLabel: `${n} file`, slices: [A.combine, A.eachToPdf] };
+    return { kind: "mixed", hubCount: { key: "count.file", n }, slices: [A.combine, A.eachToPdf] };
   }
   const kind = [...kinds][0] as Exclude<FileKind, "unsupported">;
-  const hubLabel = `${n} ${KIND_NAME[kind]}`;
+  const hubCount = { key: COUNT_KEY[kind], n };
   switch (kind) {
     case "pdf":
       return n === 1
-        ? { kind, hubLabel, slices: [A.compress, A.split, A.rotate, convertGroup, securityGroup, moreGroup] }
-        : { kind, hubLabel, slices: [A.merge, A.compressAll, A.rotateAll, convertGroup, securityGroup, moreGroup] };
+        ? { kind, hubCount, slices: [A.compress, A.split, A.rotate, convertGroup, securityGroup, moreGroup] }
+        : { kind, hubCount, slices: [A.merge, A.compressAll, A.rotateAll, convertGroup, securityGroup, moreGroup] };
     case "office":
-      return { kind, hubLabel, slices: [A.officeToPdf, { ...A.combine, disabled: n < 2 }] };
+      return { kind, hubCount, slices: [A.officeToPdf, { ...A.combine, disabled: n < 2 }] };
     case "image":
-      return { kind, hubLabel, slices: [A.imagesToPdf, A.compressImage, A.resizeImage, A.ocr] };
+      return { kind, hubCount, slices: [A.imagesToPdf, A.compressImage, A.resizeImage, A.ocr] };
   }
 }

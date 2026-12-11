@@ -25,18 +25,10 @@ export const getDeps = (refresh = false) => invoke<DepStatus>("get_deps", { refr
 export const installDep = (kind: DepKind) => invoke<DepStatus>("install_dep", { kind });
 export const cancelDep = (kind: DepKind) => invoke("cancel_dep", { kind });
 
-/** Teks untuk dialog persetujuan unduhan (PRD 8.5). */
+/** Kunci kamus untuk dialog persetujuan unduhan (PRD 8.5). */
 export const DEP_INFO: Record<DepKind, { title: string; size: string; body: string }> = {
-  ocr: {
-    title: "Butuh paket OCR",
-    size: "± 5 MB",
-    body: "Untuk membaca teks dari hasil scan, Znapr butuh data bahasa Indonesia dan Inggris (± 5 MB) dari proyek resmi Tesseract. Unduh sekarang?",
-  },
-  libreoffice: {
-    title: "Butuh LibreOffice",
-    size: "± 360 MB",
-    body: "Microsoft Office tidak ditemukan. Untuk mengubah dokumen Office ke PDF, Znapr butuh LibreOffice (gratis, ± 360 MB) dari situs resmi The Document Foundation. Unduh dan pasang sekarang?",
-  },
+  ocr: { title: "dep.ocr.title", size: "± 5 MB", body: "dep.ocr.body" },
+  libreoffice: { title: "dep.lo.title", size: "± 360 MB", body: "dep.lo.body" },
 };
 
 const APP_FOR_EXT: Record<string, keyof DepStatus["ms_office"]> = {

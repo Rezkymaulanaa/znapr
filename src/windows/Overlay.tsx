@@ -7,6 +7,7 @@ import InputCard from "../components/cards/InputCard";
 import DepDialog from "../components/DepDialog";
 import { startAction } from "../lib/runAction";
 import { reducedMotionMode, useSettingsSync } from "../lib/settings";
+import { useLang } from "../lib/i18n";
 import { useAppStore } from "../lib/store";
 
 /**
@@ -24,6 +25,7 @@ export default function Overlay() {
   const notice = useAppStore((s) => s.notice);
   const settings = useAppStore((s) => s.settings);
   useSettingsSync();
+  const lang = useLang();
   const cardShown = useRef(false);
 
   const park = () => void invoke("overlay_hide");
@@ -64,7 +66,7 @@ export default function Overlay() {
   }, [notice]);
 
   return (
-    <MotionConfig reducedMotion={reducedMotionMode(settings)}>
+    <MotionConfig reducedMotion={reducedMotionMode(settings)} key={lang}>
       <DropWheel
         onAction={async (action, files, anchor) => {
           // Jangan diparkir selagi file diperiksa (startup engine bisa > 700 ms).

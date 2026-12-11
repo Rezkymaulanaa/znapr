@@ -1,5 +1,6 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { isGroup, type WheelModel } from "../../lib/actions";
+import { t } from "../../lib/i18n";
 import {
   arcPath, mainArc, RING_IN, RING_OUT, slicePath, SUB_IN, SUB_OUT, subArcs, WHEEL_EXTENT,
   type Hit,
@@ -69,7 +70,7 @@ export default function Wheel({ model, hit, openGroup, dwellGroup, selected, dro
             rIn={RING_IN}
             rOut={RING_OUT}
             icon={s.icon}
-            label={s.label}
+            label={t(s.label)}
             hasChildren={isGroup(s)}
             hovered={hovered(i) || (openGroup === i)}
             disabled={s.disabled}
@@ -132,19 +133,19 @@ export default function Wheel({ model, hit, openGroup, dwellGroup, selected, dro
 }
 
 function describe(model: WheelModel, hit: Hit, openGroup: number | null): string {
-  if (hit.zone === "hub") return "Lepas di sini untuk batal";
+  if (hit.zone === "hub") return t("wheel.tip_hub");
   if (hit.zone === "sub") {
     const g = model.slices[hit.index];
-    if (isGroup(g)) return g.children[hit.child].description;
+    if (isGroup(g)) return t(g.children[hit.child].description);
   }
   if (hit.zone === "main") {
     const s = model.slices[hit.index];
-    if (model.message && s.disabled) return model.message;
-    if (s.disabled) return `${s.label} butuh minimal 2 file`;
-    if (isGroup(s) && openGroup !== hit.index) return `${s.description} — tahan sebentar`;
-    return s.description;
+    if (model.message && s.disabled) return t(model.message);
+    if (s.disabled) return t("wheel.needs_two", { label: t(s.label) });
+    if (isGroup(s) && openGroup !== hit.index) return t("wheel.tip_hold", { desc: t(s.description) });
+    return t(s.description);
   }
-  return model.message ?? "Arahkan ke aksi, lalu lepaskan";
+  return model.message ? t(model.message) : t("wheel.tip_default");
 }
 
 function inset(arc: { start: number; end: number }, deg: number) {

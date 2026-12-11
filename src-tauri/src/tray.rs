@@ -1,5 +1,6 @@
 //! Ikon tray & menunya (PRD 7.3).
 
+use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use tauri::{
@@ -36,21 +37,46 @@ pub fn show_main(app: &AppHandle, route: &str) {
     });
 }
 
-fn toggle_label(paused: bool) -> &'static str {
-    if paused {
-        "Lanjutkan pemicu"
-    } else {
-        "Jeda pemicu"
+fn toggle_label(app: &AppHandle, paused: bool) -> String {
+    crate::i18n::t(app, if paused { "tray.resume" } else { "tray.pause" })
+}
+
+/// Item menu tray, disimpan agar labelnya bisa diganti saat bahasa diubah.
+struct TrayItems {
+    open: MenuItem<Wry>,
+    history: MenuItem<Wry>,
+    settings: MenuItem<Wry>,
+    toggle: MenuItem<Wry>,
+    quit: MenuItem<Wry>,
+}
+
+static ITEMS: Mutex<Option<TrayItems>> = Mutex::new(None);
+
+/// Perbarui label menu & tooltip tray sesuai bahasa di Pengaturan.
+pub fn relabel(app: &AppHandle) {
+    let t = |key: &str| crate::i18n::t(app, key);
+    if let Some(items) = ITEMS.lock().unwrap().as_ref() {
+        let _ = items.open.set_text(t("tray.open"));
+        let _ = items.history.set_text(t("tray.history"));
+        let _ = items.settings.set_text(t("tray.settings"));
+        let _ = items
+            .toggle
+            .set_text(toggle_label(app, PAUSED.load(Ordering::SeqCst)));
+        let _ = items.quit.set_text(t("tray.quit"));
+    }
+    if let Some(tray) = app.tray_by_id("znapr-tray") {
+        let _ = tray.set_tooltip(Some(t("tray.tooltip")));
     }
 }
 
 pub fn setup(app: &AppHandle) -> tauri::Result<()> {
-    let open = MenuItem::with_id(app, "open", "Buka Znapr", true, None::<&str>)?;
-    let history = MenuItem::with_id(app, "history", "Riwayat", true, None::<&str>)?;
-    let settings = MenuItem::with_id(app, "settings", "Pengaturan", true, None::<&str>)?;
+    let t = |key: &str| crate::i18n::t(app, key);
+    let open = MenuItem::with_id(app, "open", t("tray.open"), true, None::<&str>)?;
+    let history = MenuItem::with_id(app, "history", t("tray.history"), true, None::<&str>)?;
+    let settings = MenuItem::with_id(app, "settings", t("tray.settings"), true, None::<&str>)?;
     let toggle: MenuItem<Wry> =
-        MenuItem::with_id(app, "toggle", toggle_label(false), true, None::<&str>)?;
-    let quit = MenuItem::with_id(app, "quit", "Keluar", true, None::<&str>)?;
+        MenuItem::with_id(app, "toggle", toggle_label(app, false), true, None::<&str>)?;
+    let quit = MenuItem::with_id(app, "quit", t("tray.quit"), true, None::<&str>)?;
 
     let menu = Menu::with_items(
         app,
@@ -70,9 +96,10 @@ pub fn setup(app: &AppHandle) -> tauri::Result<()> {
         .cloned()
         .expect("ikon aplikasi tidak ditemukan di tauri.conf.json");
 
+    let toggle_in_menu = toggle.clone();
     TrayIconBuilder::with_id("znapr-tray")
         .icon(icon)
-        .tooltip("Znapr — drag, spin, done.")
+        .tooltip(t("tray.tooltip"))
         .menu(&menu)
         .show_menu_on_left_click(false)
         .on_menu_event(move |app, event| match event.id().as_ref() {
@@ -81,7 +108,7 @@ pub fn setup(app: &AppHandle) -> tauri::Result<()> {
             "settings" => show_main(app, ROUTE_SETTINGS),
             "toggle" => {
                 let paused = !PAUSED.fetch_xor(true, Ordering::SeqCst);
-                let _ = toggle.set_text(toggle_label(paused));
+                let _ = toggle_in_menu.set_text(toggle_label(app, paused));
                 let _ = app.emit("trigger-paused", paused);
             }
             "quit" => app.exit(0),
@@ -99,5 +126,12 @@ pub fn setup(app: &AppHandle) -> tauri::Result<()> {
         })
         .build(app)?;
 
+    *ITEMS.lock().unwrap() = Some(TrayItems {
+        open,
+        history,
+        settings,
+        toggle,
+        quit,
+    });
     Ok(())
 }

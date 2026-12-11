@@ -14,6 +14,7 @@ import { cancelJob, clearJobs, isActive, type JobInfo } from "../lib/jobs";
 import { useAppStore } from "../lib/store";
 import { fileNameOf } from "../lib/fileTypes";
 import { formatBytes } from "../lib/format";
+import { t } from "../lib/i18n";
 import "./JobList.css";
 
 const STATUS_ICON = {
@@ -33,10 +34,10 @@ export default function JobList() {
   return (
     <section className="jobs">
       <div className="jobs-header">
-        <h3>Aktivitas</h3>
+        <h3>{t("jobs.title")}</h3>
         {jobs.some((j) => !isActive(j)) && (
           <button className="link-button" onClick={() => clearJobs()}>
-            Bersihkan
+            {t("jobs.clear")}
           </button>
         )}
       </div>
@@ -70,8 +71,8 @@ function JobRow({ job }: { job: JobInfo }) {
   const message =
     job.status === "done" && first
       ? `${fileNameOf(first)}${job.outputs.length > 1 ? ` +${job.outputs.length - 1}` : ""}` +
-        (before && after && before !== after ? ` · dari ${formatBytes(before)} jadi ${formatBytes(after)}` : "") +
-        (job.message && job.message !== "Selesai" ? ` · ${job.message}` : "")
+        (before && after && before !== after ? ` · ${t("jobs.size", { before: formatBytes(before), after: formatBytes(after) })}` : "") +
+        (job.message ? ` · ${job.message}` : "")
       : job.message;
 
   return (
@@ -94,21 +95,21 @@ function JobRow({ job }: { job: JobInfo }) {
         )}
       </div>
       {isActive(job) && (
-        <button className="job-action" onClick={() => cancelJob(job.id)} title="Batalkan">
+        <button className="job-action" onClick={() => cancelJob(job.id)} title={t("jobs.cancel")}>
           <Dismiss16Regular />
-          <span>Batal</span>
+          <span>{t("jobs.cancel")}</span>
         </button>
       )}
       {job.status === "error" && job.errorCode === "WRITE_FAILED" && (
-        <button className="job-action" onClick={() => invoke("retry_job_documents", { id: job.id })} title="Ulangi, simpan hasil ke Documents\Znapr">
+        <button className="job-action" onClick={() => invoke("retry_job_documents", { id: job.id })} title={t("jobs.save_documents_title")}>
           <FolderOpen20Regular />
-          <span>Simpan ke Documents</span>
+          <span>{t("jobs.save_documents")}</span>
         </button>
       )}
       {job.status === "done" && first && (
-        <button className="job-action" onClick={() => revealItemInDir(first).catch(() => {})} title="Buka folder">
+        <button className="job-action" onClick={() => revealItemInDir(first).catch(() => {})} title={t("jobs.open_folder")}>
           <FolderOpen20Regular />
-          <span>Buka folder</span>
+          <span>{t("jobs.open_folder")}</span>
         </button>
       )}
     </>

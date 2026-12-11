@@ -1,6 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import { Dismiss16Regular } from "@fluentui/react-icons";
+import { t, useLang } from "../lib/i18n";
 import { cancelJob, isActive, useJobSync, type JobInfo } from "../lib/jobs";
 import { reducedMotionMode, useSettingsSync } from "../lib/settings";
 import { useAppStore } from "../lib/store";
@@ -18,6 +19,7 @@ export default function ProgressPill() {
   useSettingsSync();
   const jobs = useAppStore((s) => s.jobs);
   const settings = useAppStore((s) => s.settings);
+  const lang = useLang();
 
   const active = jobs.filter(isActive);
   const running = active.filter((j) => j.status === "running");
@@ -33,17 +35,15 @@ export default function ProgressPill() {
   const subtitle =
     state === "running"
       ? primary.status === "queued"
-        ? "Menunggu giliran…"
+        ? t("jobs.queued")
         : `${Math.round(percent)}%${primary.message ? ` · ${primary.message}` : ""}`
       : state === "done"
-        ? primary.message && primary.message !== "Selesai"
-          ? primary.message
-          : "Selesai"
+        ? primary.message || t("jobs.done")
         : primary.message;
 
   return (
     <MotionConfig reducedMotion={reducedMotionMode(settings)}>
-    <div className="pill-stage">
+    <div className="pill-stage" key={lang}>
       <motion.div
         className="pill"
         data-state={state}
@@ -109,8 +109,8 @@ export default function ProgressPill() {
         {state === "running" && (
           <button
             className="pill-cancel"
-            aria-label={`Batalkan ${primary.title}`}
-            title="Batal"
+            aria-label={t("pill.cancel", { title: primary.title })}
+            title={t("jobs.cancel")}
             onClick={(e) => {
               e.stopPropagation();
               void cancelJob(primary.id);

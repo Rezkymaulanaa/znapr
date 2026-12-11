@@ -8,6 +8,7 @@ import {
 } from "@fluentui/react-icons";
 import { thumbnails } from "../../lib/engine";
 import { fileNameOf } from "../../lib/fileTypes";
+import { t } from "../../lib/i18n";
 
 interface OrderListProps {
   label: string;
@@ -73,7 +74,7 @@ function OrderItem({
         className="order-handle"
         onPointerDown={(e) => controls.start(e)}
         aria-hidden
-        title="Drag untuk mengubah urutan"
+        title={t("order.drag")}
       >
         <ReOrderDotsVertical20Regular />
       </span>
@@ -85,10 +86,10 @@ function OrderItem({
         {fileNameOf(path)}
       </span>
       <span className="order-buttons">
-        <button type="button" aria-label={`Naikkan ${fileNameOf(path)}`} disabled={index === 0} onClick={() => onMove(index, index - 1)}>
+        <button type="button" aria-label={t("order.up", { name: fileNameOf(path) })} disabled={index === 0} onClick={() => onMove(index, index - 1)}>
           <ArrowUp16Regular />
         </button>
-        <button type="button" aria-label={`Turunkan ${fileNameOf(path)}`} disabled={index === count - 1} onClick={() => onMove(index, index + 1)}>
+        <button type="button" aria-label={t("order.down", { name: fileNameOf(path) })} disabled={index === count - 1} onClick={() => onMove(index, index + 1)}>
           <ArrowDown16Regular />
         </button>
       </span>

@@ -2,11 +2,12 @@ import { byName, type Action, type EngineRequest } from "./actions";
 import { getDeps, missingDep } from "./deps";
 import { inspectFiles } from "./engine";
 import { fileNameOf, kindOf } from "./fileTypes";
+import { t, tn } from "./i18n";
 import { enqueueJob } from "./jobs";
 import { settingsOptions } from "./settings";
 import { useAppStore } from "./store";
 
-const label = (inputs: string[]) => (inputs.length === 1 ? fileNameOf(inputs[0]) : `${inputs.length} file`);
+const label = (inputs: string[]) => (inputs.length === 1 ? fileNameOf(inputs[0]) : tn("count.file", inputs.length));
 
 /** Masukkan semua perintah aksi ke antrean Rust. `options` menimpa opsi default dari `plan`. */
 export async function submitAction(
@@ -25,7 +26,7 @@ export async function submitAction(
     };
   });
   for (const request of requests) {
-    await enqueueJob(`${action.label} · ${label(request.inputs)}`, action.id, request);
+    await enqueueJob(`${t(action.label)} · ${label(request.inputs)}`, action.id, request);
   }
 }
 
@@ -51,7 +52,7 @@ export async function startAction(dropped: string[], action: Action, anchor: { x
 
   const unreadable = info.filter((i) => !i.readable);
   if (unreadable.length === files.length && files.length > 0) {
-    showNotice(`File ${fileNameOf(unreadable[0].path)} tidak bisa dibaca, mungkin rusak.`);
+    showNotice(t("notice.unreadable", { name: fileNameOf(unreadable[0].path) }));
     return;
   }
 

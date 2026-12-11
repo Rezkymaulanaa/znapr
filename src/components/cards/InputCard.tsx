@@ -4,12 +4,13 @@ import { ReOrderDotsHorizontal20Regular } from "@fluentui/react-icons";
 import { byName } from "../../lib/actions";
 import { inspectFiles } from "../../lib/engine";
 import { fileNameOf } from "../../lib/fileTypes";
+import { t, tn } from "../../lib/i18n";
 import { submitAction } from "../../lib/runAction";
 import { useAppStore, type CardState } from "../../lib/store";
 import { ColorSwatches, NumberField, Segmented, Slider, TextField } from "./fields";
 import OrderList from "./OrderList";
 import Preview from "./Preview";
-import { initialValues, PASSWORD_FIELD, SPECS, validate, type Field, type Values } from "./specs";
+import { initialValues, label, PASSWORD_FIELD, SPECS, validate, type Field, type Option, type Values } from "./specs";
 import "./cards.css";
 
 const CARD_W = 320;
@@ -113,10 +114,10 @@ function CardView({ card }: { card: CardState }) {
         setAttempts(used);
         if (used >= MAX_PASSWORD_ATTEMPTS) {
           closeCard();
-          showNotice("Password salah 3 kali. Aksi dibatalkan.");
+          showNotice(t("card.password_3x"));
           return;
         }
-        setPasswordError(`Password salah. Sisa ${MAX_PASSWORD_ATTEMPTS - used} percobaan.`);
+        setPasswordError(t("card.password_wrong", { n: MAX_PASSWORD_ATTEMPTS - used }));
         ref.current?.querySelector<HTMLInputElement>('input[type="password"]')?.select();
         return;
       }
@@ -142,7 +143,8 @@ function CardView({ card }: { card: CardState }) {
   };
 
   const Icon = card.action.icon;
-  const who = card.files.length === 1 ? fileNameOf(card.files[0]) : `${card.files.length} file`;
+  const who = card.files.length === 1 ? fileNameOf(card.files[0]) : tn("count.file", card.files.length);
+  const opts = (options: Option[]) => options.map((o) => ({ value: o.value, label: label(o.label), hint: o.hint && t(o.hint) }));
   const previewFile = card.files[0];
 
   return (
@@ -161,7 +163,7 @@ function CardView({ card }: { card: CardState }) {
         className="input-card glass"
         role="dialog"
         aria-modal="true"
-        aria-label={card.action.label}
+        aria-label={t(card.action.label)}
         style={{
           left: pos.left,
           top: pos.top,
@@ -184,12 +186,12 @@ function CardView({ card }: { card: CardState }) {
           void submit();
         }}
       >
-        <header className="card-header" onPointerDown={(e) => drag.start(e)} title="Geser untuk memindahkan kartu">
+        <header className="card-header" onPointerDown={(e) => drag.start(e)} title={t("card.drag")}>
           <span className="card-icon">
             <Icon />
           </span>
           <div className="card-title">
-            <h2>{card.action.label}</h2>
+            <h2>{t(card.action.label)}</h2>
             <p title={card.files.join("\n")}>{who}</p>
           </div>
           <ReOrderDotsHorizontal20Regular className="card-grip" aria-hidden />
@@ -201,15 +203,15 @@ function CardView({ card }: { card: CardState }) {
             switch (f.kind) {
               case "segmented":
                 return (
-                  <Segmented key={f.key} label={f.label} value={String(values[f.key])} options={f.options} onChange={(v) => set(f.key, v)} />
+                  <Segmented key={f.key} label={t(f.label)} value={String(values[f.key])} options={opts(f.options)} onChange={(v) => set(f.key, v)} />
                 );
               case "text":
                 return (
                   <TextField
                     key={f.key}
-                    label={f.label}
+                    label={t(f.label)}
                     value={String(values[f.key] ?? "")}
-                    placeholder={f.placeholder}
+                    placeholder={f.placeholder && t(f.placeholder)}
                     password={f.password}
                     error={shownError(f.key)}
                     onChange={(v) => set(f.key, v)}
@@ -219,7 +221,7 @@ function CardView({ card }: { card: CardState }) {
                 return (
                   <NumberField
                     key={f.key}
-                    label={f.label}
+                    label={t(f.label)}
                     value={values[f.key]}
                     min={f.min}
                     max={f.max?.(ctx)}
@@ -232,7 +234,7 @@ function CardView({ card }: { card: CardState }) {
                 return (
                   <Slider
                     key={f.key}
-                    label={f.label}
+                    label={t(f.label)}
                     value={Number(values[f.key])}
                     min={f.min}
                     max={f.max}
@@ -242,9 +244,9 @@ function CardView({ card }: { card: CardState }) {
                   />
                 );
               case "color":
-                return <ColorSwatches key={f.key} label={f.label} value={String(values[f.key])} options={f.options} onChange={(v) => set(f.key, v)} />;
+                return <ColorSwatches key={f.key} label={t(f.label)} value={String(values[f.key])} options={opts(f.options)} onChange={(v) => set(f.key, v)} />;
               case "order":
-                return <OrderList key="order" label={f.label} items={order} onChange={setOrder} password={values.password ? String(values.password) : undefined} />;
+                return <OrderList key="order" label={t(f.label)} items={order} onChange={setOrder} password={values.password ? String(values.password) : undefined} />;
               case "preview":
                 return (
                   <Preview
@@ -261,12 +263,12 @@ function CardView({ card }: { card: CardState }) {
         </div>
 
         <footer className="card-footer">
-          <span className="card-keys">Enter = Proses · Esc = Batal</span>
+          <span className="card-keys">{t("card.keys")}</span>
           <button type="button" className="btn" onClick={closeCard}>
-            Batal
+            {t("card.cancel")}
           </button>
           <button type="submit" className="btn btn-accent" disabled={busy}>
-            {busy ? "Memeriksa…" : (spec.submitLabel ?? "Proses")}
+            {busy ? t("card.checking") : t(spec.submitLabel ?? "card.process")}
           </button>
         </footer>
       </motion.form>

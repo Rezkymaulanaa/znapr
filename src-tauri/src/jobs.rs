@@ -141,6 +141,9 @@ impl Jobs {
 #[tauri::command]
 pub fn enqueue_job(app: AppHandle, title: String, action: String, request: Value) -> String {
     let jobs = app.state::<Jobs>();
+    let mut request = request;
+    // Bahasa pesan engine mengikuti Pengaturan (engine/znapr_engine/i18n.py).
+    request["lang"] = Value::String(crate::settings::current(&app).language);
     let job = {
         let mut st = jobs.state.lock().unwrap();
         st.next_id += 1;
@@ -158,7 +161,7 @@ pub fn enqueue_job(app: AppHandle, title: String, action: String, request: Value
                 .unwrap_or_default(),
             status: Status::Queued,
             percent: 0.0,
-            message: "Menunggu giliran…".into(),
+            message: crate::i18n::localize(&app, "Menunggu giliran…"),
             outputs: vec![],
             stats: Value::Null,
             failures: Value::Null,
@@ -186,7 +189,7 @@ pub fn enqueue_job(app: AppHandle, title: String, action: String, request: Value
         }
         jobs.update(&handle, &id, |j| {
             j.status = Status::Running;
-            j.message = "Memulai…".into();
+            j.message = crate::i18n::localize(&handle, "Memulai…");
         });
 
         let run_handle = handle.clone();
@@ -225,7 +228,7 @@ fn finish(app: &AppHandle, id: &str, event: Value) {
     let Some(job) = jobs.update(app, id, |j| {
         j.finished_at = Some(now_ms());
         if cancelled {
-            j.message = "Dibatalkan".into();
+            j.message = crate::i18n::localize(app, "Dibatalkan");
             return;
         }
         if event["type"] == "result" {
@@ -247,10 +250,11 @@ fn finish(app: &AppHandle, id: &str, event: Value) {
             j.status = Status::Error;
             j.error_code = event["code"].as_str().map(String::from);
             j.failures = event["failures"].clone();
-            j.message = event["message"]
+            // Pesan engine sudah diterjemahkan engine; pesan dari Rust (engine crash) diterjemahkan di sini.
+            let message = event["message"]
                 .as_str()
-                .unwrap_or("Terjadi kesalahan saat memproses file.")
-                .to_string();
+                .unwrap_or("Terjadi kesalahan saat memproses file.");
+            j.message = crate::i18n::localize(app, message);
         }
     }) else {
         return;
@@ -339,7 +343,11 @@ fn notify_result(app: &AppHandle, job: &JobInfo) {
     ) && before != after
     {
         let (before, after) = (format_bytes(before), format_bytes(after));
-        body.push_str(&crate::i18n::tf(app, "job.size", &[("before", &before), ("after", &after)]));
+        body.push_str(&crate::i18n::tf(
+            app,
+            "job.size",
+            &[("before", &before), ("after", &after)],
+        ));
     }
     if has_failures {
         notify::show(app, &job.message, &body, notify::Buttons::Details);
@@ -361,7 +369,15 @@ fn notify_result(app: &AppHandle, job: &JobInfo) {
 /// Ulangi job yang gagal disimpan, dengan hasil di Documents\Znapr (PRD 12).
 pub fn retry_to_documents(app: &AppHandle, id: &str) {
     let jobs = app.state::<Jobs>();
-    let Some(job) = jobs.state.lock().unwrap().jobs.iter().find(|j| j.id == id).cloned() else {
+    let Some(job) = jobs
+        .state
+        .lock()
+        .unwrap()
+        .jobs
+        .iter()
+        .find(|j| j.id == id)
+        .cloned()
+    else {
         return;
     };
     let mut request = job.request.clone();
@@ -385,7 +401,7 @@ pub fn cancel_job(app: AppHandle, id: String) {
     let changed = jobs.update(&app, &id, |j| {
         if j.status.is_active() {
             j.status = Status::Cancelled;
-            j.message = "Dibatalkan".into();
+            j.message = crate::i18n::localize(&app, "Dibatalkan");
             j.finished_at = Some(now_ms());
         }
     });
@@ -417,7 +433,9 @@ pub fn clear_jobs(app: AppHandle) {
 
 /// Perintah bantu kartu input (inspect, thumbnails, preview): langsung jalan, tidak masuk antrean.
 #[tauri::command]
-pub async fn run_helper(request: Value) -> Result<Value, String> {
+pub async fn run_helper(app: AppHandle, request: Value) -> Result<Value, String> {
+    let mut request = request;
+    request["lang"] = Value::String(crate::settings::current(&app).language);
     tauri::async_runtime::spawn_blocking(move || engine::run(&request, |_| {}, |_| {}))
         .await
         .map_err(|e| e.to_string())

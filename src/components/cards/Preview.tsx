@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { runHelper } from "../../lib/engine";
+import { t } from "../../lib/i18n";
 
 interface PreviewProps {
   of: "watermark_pdf" | "page_numbers";
@@ -45,11 +46,11 @@ export default function Preview({ of, file, options, valid, password }: PreviewP
   return (
     <div className="field">
       <div className="field-row">
-        <span className="field-label">Pratinjau</span>
-        <span className="field-value">Halaman {page}</span>
+        <span className="field-label">{t("preview.label")}</span>
+        <span className="field-value">{t("preview.page", { n: page })}</span>
       </div>
       <div className="preview" data-loading={loading}>
-        {src ? <img src={src} alt={`Pratinjau halaman ${page}`} draggable={false} /> : <div className="preview-empty" />}
+        {src ? <img src={src} alt={t("preview.alt", { n: page })} draggable={false} /> : <div className="preview-empty" />}
       </div>
     </div>
   );

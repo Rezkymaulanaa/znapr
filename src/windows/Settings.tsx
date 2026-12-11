@@ -11,23 +11,24 @@ import {
 import { Segmented } from "../components/cards/fields";
 import { cancelDep, getDeps, installDep, type DepKind, type DepProgress, type DepStatus } from "../lib/deps";
 import { formatBytes } from "../lib/format";
+import { t } from "../lib/i18n";
 import { saveSettings, type Settings as SettingsT } from "../lib/settings";
 import { useAppStore } from "../lib/store";
 import "../components/cards/cards.css";
 import "./Settings.css";
 
 /** Akhiran nama file yang bisa diubah (PRD 10 & 11), dengan default dari engine/naming.py. */
-const SUFFIXES: { op: string; label: string; def: string }[] = [
-  { op: "compress_pdf", label: "Compress PDF", def: "_compressed" },
-  { op: "rotate_pdf", label: "Rotate", def: "_rotated" },
-  { op: "split_pdf", label: "Split (folder)", def: "_split" },
-  { op: "pdf_to_images", label: "PDF → Gambar (folder)", def: "_images" },
-  { op: "compress_image", label: "Kompres gambar", def: "_compressed" },
-  { op: "ocr", label: "OCR", def: "_ocr" },
-  { op: "lock_pdf", label: "Kunci", def: "_locked" },
-  { op: "unlock_pdf", label: "Buka kunci", def: "_unlocked" },
-  { op: "watermark_pdf", label: "Watermark", def: "_watermark" },
-  { op: "page_numbers", label: "Nomor halaman", def: "_numbered" },
+const SUFFIXES: { op: string; def: string }[] = [
+  { op: "compress_pdf", def: "_compressed" },
+  { op: "rotate_pdf", def: "_rotated" },
+  { op: "split_pdf", def: "_split" },
+  { op: "pdf_to_images", def: "_images" },
+  { op: "compress_image", def: "_compressed" },
+  { op: "ocr", def: "_ocr" },
+  { op: "lock_pdf", def: "_locked" },
+  { op: "unlock_pdf", def: "_unlocked" },
+  { op: "watermark_pdf", def: "_watermark" },
+  { op: "page_numbers", def: "_numbered" },
 ];
 const BAD_CHARS = /[\\/:*?"<>|]/;
 
@@ -40,36 +41,36 @@ export default function Settings() {
   return (
     <>
       <header className="page-header">
-        <h2>Pengaturan</h2>
-        <p>Perubahan langsung tersimpan.</p>
+        <h2>{t("nav.settings")}</h2>
+        <p>{t("set.subtitle")}</p>
       </header>
 
-      <Section title="Umum">
+      <Section title={t("set.general")}>
         <Item>
           <Segmented
-            label="Tombol pemicu (tahan saat men-drag file dari Explorer)"
+            label={t("set.trigger")}
             value={s.trigger}
             options={[
               { value: "ctrl", label: "Ctrl" },
               { value: "alt", label: "Alt" },
               { value: "shift", label: "Shift" },
               { value: "ctrl_shift", label: "Ctrl+Shift" },
-              { value: "xbutton1", label: "Tombol samping", hint: "Tombol samping mouse (Back). Saat men-drag, tombol ini tidak menjalankan Back di Explorer." },
+              { value: "xbutton1", label: t("set.trigger.xbutton1"), hint: t("set.trigger.xbutton1.hint") },
             ]}
             onChange={(v) => set({ trigger: v as SettingsT["trigger"] })}
           />
         </Item>
         <Item>
           <Toggle
-            label="Jalankan saat Windows menyala"
-            hint="Znapr langsung siap di tray tanpa membuka jendela."
+            label={t("set.autostart")}
+            hint={t("set.autostart.hint")}
             checked={s.autostart}
             onChange={(v) => set({ autostart: v })}
           />
         </Item>
         <Item>
           <Segmented
-            label="Bahasa antarmuka"
+            label={t("set.language")}
             value={s.language}
             options={[
               { value: "id", label: "Indonesia" },
@@ -80,41 +81,41 @@ export default function Settings() {
         </Item>
       </Section>
 
-      <Section title="Tampilan">
+      <Section title={t("set.appearance")}>
         <Item>
           <Segmented
-            label="Tema"
+            label={t("set.theme")}
             value={s.theme}
             options={[
-              { value: "system", label: "Ikuti Windows" },
-              { value: "light", label: "Terang" },
-              { value: "dark", label: "Gelap" },
+              { value: "system", label: t("set.follow_windows") },
+              { value: "light", label: t("set.theme.light") },
+              { value: "dark", label: t("set.theme.dark") },
             ]}
             onChange={(v) => set({ theme: v as SettingsT["theme"] })}
           />
         </Item>
         <Item>
           <Segmented
-            label="Animasi"
+            label={t("set.animation")}
             value={s.animation}
             options={[
-              { value: "system", label: "Ikuti Windows" },
-              { value: "full", label: "Penuh" },
-              { value: "reduced", label: "Dikurangi" },
+              { value: "system", label: t("set.follow_windows") },
+              { value: "full", label: t("set.animation.full") },
+              { value: "reduced", label: t("set.animation.reduced") },
             ]}
             onChange={(v) => set({ animation: v as SettingsT["animation"] })}
           />
         </Item>
       </Section>
 
-      <Section title="Hasil">
+      <Section title={t("set.output")}>
         <Item>
           <Segmented
-            label="Lokasi hasil"
+            label={t("set.output_mode")}
             value={s.outputMode}
             options={[
-              { value: "same", label: "Folder yang sama", hint: "Hasil disimpan di samping file aslinya." },
-              { value: "fixed", label: "Folder tetap", hint: "Semua hasil dikumpulkan di satu folder." },
+              { value: "same", label: t("set.output_mode.same"), hint: t("set.output_mode.same.hint") },
+              { value: "fixed", label: t("set.output_mode.fixed"), hint: t("set.output_mode.fixed.hint") },
             ]}
             onChange={(v) => set({ outputMode: v as SettingsT["outputMode"] })}
           />
@@ -127,11 +128,11 @@ export default function Settings() {
               <button
                 className="btn"
                 onClick={async () => {
-                  const dir = await openDialog({ directory: true, defaultPath: s.outputDir, title: "Pilih folder hasil" });
+                  const dir = await openDialog({ directory: true, defaultPath: s.outputDir, title: t("set.pick_folder") });
                   if (typeof dir === "string") set({ outputDir: dir });
                 }}
               >
-                Ganti…
+                {t("set.change")}
               </button>
             </div>
           )}
@@ -141,49 +142,49 @@ export default function Settings() {
         </Item>
       </Section>
 
-      <Section title="Pemrosesan">
+      <Section title={t("set.processing")}>
         <Item>
           <Segmented
-            label="Level kompresi PDF default"
+            label={t("set.compress_level")}
             value={s.compressLevel}
             options={[
-              { value: "low", label: "Rendah" },
-              { value: "medium", label: "Sedang" },
-              { value: "high", label: "Tinggi" },
+              { value: "low", label: t("f.level.low") },
+              { value: "medium", label: t("f.level.medium") },
+              { value: "high", label: t("f.level.high") },
             ]}
             onChange={(v) => set({ compressLevel: v as SettingsT["compressLevel"] })}
           />
         </Item>
         <Item>
           <Segmented
-            label="Kualitas gambar default"
+            label={t("set.image_quality")}
             value={s.imageQuality}
             options={[
-              { value: "high", label: "Tinggi" },
-              { value: "medium", label: "Sedang" },
-              { value: "low", label: "Rendah" },
+              { value: "high", label: t("f.quality.high") },
+              { value: "medium", label: t("f.quality.medium") },
+              { value: "low", label: t("f.quality.low") },
             ]}
             onChange={(v) => set({ imageQuality: v as SettingsT["imageQuality"] })}
           />
         </Item>
         <Item>
           <Segmented
-            label="Bahasa OCR"
+            label={t("set.ocr_lang")}
             value={s.ocrLanguages.length === 2 ? "both" : s.ocrLanguages[0]}
             options={[
-              { value: "both", label: "Keduanya" },
-              { value: "ind", label: "Indonesia" },
-              { value: "eng", label: "Inggris" },
+              { value: "both", label: t("set.ocr_lang.both") },
+              { value: "ind", label: t("set.ocr_lang.ind") },
+              { value: "eng", label: t("set.ocr_lang.eng") },
             ]}
             onChange={(v) => set({ ocrLanguages: v === "both" ? ["ind", "eng"] : [v as "ind" | "eng"] })}
           />
         </Item>
         <Item>
           <Segmented
-            label="Mesin Office → PDF"
+            label={t("set.office_engine")}
             value={s.officeEngine}
             options={[
-              { value: "auto", label: "Otomatis", hint: "Microsoft Office bila ada, jika tidak LibreOffice." },
+              { value: "auto", label: t("set.office_engine.auto"), hint: t("set.office_engine.auto.hint") },
               { value: "msoffice", label: "Microsoft Office" },
               { value: "libreoffice", label: "LibreOffice" },
             ]}
@@ -194,15 +195,15 @@ export default function Settings() {
 
       <Components />
 
-      <Section title="Riwayat">
+      <Section title={t("set.history")}>
         <Item>
           <div className="settings-inline">
             <div>
-              <div className="settings-row-title">Riwayat aksi</div>
-              <div className="settings-row-detail">Znapr menyimpan 50 aksi terakhir (nama file, aksi, waktu, hasil).</div>
+              <div className="settings-row-title">{t("set.history.title")}</div>
+              <div className="settings-row-detail">{t("set.history.detail")}</div>
             </div>
             <button className="btn" onClick={() => invoke("clear_history")}>
-              Hapus riwayat
+              {t("history.clear")}
             </button>
           </div>
         </Item>
@@ -265,14 +266,14 @@ function SuffixEditor({ suffixes, onChange }: { suffixes: Record<string, string>
 
   return (
     <div className="field">
-      <span className="field-label">Akhiran nama file hasil (kosongkan untuk default)</span>
+      <span className="field-label">{t("set.suffixes")}</span>
       <div className="suffix-grid">
-        {SUFFIXES.map(({ op, label, def }) => {
+        {SUFFIXES.map(({ op, def }) => {
           const value = draft[op] ?? "";
           const bad = BAD_CHARS.test(value);
           return (
             <label key={op} className="suffix-row">
-              <span>{label}</span>
+              <span>{t(`set.suffix.${op}`)}</span>
               <input
                 className="text-input"
                 value={value}
@@ -283,7 +284,7 @@ function SuffixEditor({ suffixes, onChange }: { suffixes: Record<string, string>
                 onBlur={() => commit(op)}
                 onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
               />
-              {bad && <span className="field-error">Tidak boleh berisi \ / : * ? " &lt; &gt; |</span>}
+              {bad && <span className="field-error">{t("set.suffix_bad")}</span>}
             </label>
           );
         })}
@@ -345,21 +346,21 @@ function Components() {
   return (
     <section className="settings-section">
       <div className="settings-section-head">
-        <h3>Komponen</h3>
+        <h3>{t("set.components")}</h3>
         <button className="link-button" onClick={() => refresh(true)} disabled={checking}>
-          <ArrowClockwise16Regular /> {checking ? "Memeriksa…" : "Periksa ulang"}
+          <ArrowClockwise16Regular /> {checking ? t("set.checking") : t("set.recheck")}
         </button>
       </div>
       <ul className="glass settings-list">
         <Row
           ok={!!deps?.ghostscript}
-          title="Kompresi PDF (Ghostscript)"
-          detail={deps ? (deps.ghostscript ? "Terpasang" : "Tidak ditemukan. Pasang ulang Znapr.") : "…"}
+          title={t("set.gs")}
+          detail={deps ? (deps.ghostscript ? t("set.installed") : t("set.gs.missing")) : "…"}
         />
         <Row
           ok={!!officeApps}
           title="Microsoft Office"
-          detail={deps ? (officeApps ? `Terdeteksi: ${officeApps}` : "Tidak terdeteksi") : "…"}
+          detail={deps ? (officeApps ? t("set.msoffice.found", { apps: officeApps }) : t("set.msoffice.missing")) : "…"}
         />
         <Row
           ok={!!deps?.libreoffice}
@@ -367,8 +368,8 @@ function Components() {
           detail={
             deps
               ? deps.libreoffice
-                ? "Terpasang"
-                : "Belum terpasang. Dibutuhkan bila Microsoft Office tidak ada (± 360 MB)."
+                ? t("set.installed")
+                : t("set.lo.missing")
               : "…"
           }
           kind="libreoffice"
@@ -380,8 +381,8 @@ function Components() {
         />
         <Row
           ok={ocrReady}
-          title="Paket OCR (Indonesia + Inggris)"
-          detail={deps ? (ocrReady ? "Terpasang" : "Belum terpasang (± 5 MB). Diunduh saat OCR pertama kali dipakai.") : "…"}
+          title={t("set.ocr")}
+          detail={deps ? (ocrReady ? t("set.installed") : t("set.ocr.missing")) : "…"}
           kind="ocr"
           installed={ocrReady}
           progress={progress.ocr}
@@ -391,8 +392,7 @@ function Components() {
         />
       </ul>
       <p className="settings-note">
-        Unduhan hanya dilakukan setelah Anda setuju, langsung dari situs resmi, dan diverifikasi sebelum dipasang. File
-        Anda tetap diproses di perangkat ini.
+        {t("set.components.note")}
       </p>
     </section>
   );
@@ -437,11 +437,11 @@ function Row({ ok, title, detail, kind, installed, progress, busy, error, onInst
       {kind && !installed && onInstall && (
         busy ? (
           <button className="btn" onClick={() => cancelDep(kind)}>
-            Batalkan
+            {t("dep.cancel")}
           </button>
         ) : (
           <button className="btn btn-accent" onClick={onInstall}>
-            Unduh
+            {t("dep.download")}
           </button>
         )
       )}

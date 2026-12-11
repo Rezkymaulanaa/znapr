@@ -77,6 +77,7 @@ fn emit(
     total: u64,
     message: impl Into<String>,
 ) {
+    let message = crate::i18n::localize(app, &message.into());
     let _ = app.emit(
         "dep-progress",
         Progress {
@@ -84,7 +85,7 @@ fn emit(
             stage,
             received,
             total,
-            message: message.into(),
+            message,
         },
     );
 }
@@ -163,14 +164,15 @@ pub async fn install_dep(app: AppHandle, kind: String) -> Result<Value, String> 
             if kind == "libreoffice" {
                 crate::notify::show(
                     &app,
-                    "LibreOffice terpasang",
-                    "Dokumen Office sekarang bisa diubah ke PDF.",
+                    &crate::i18n::t(&app, "deps.lo_installed_title"),
+                    &crate::i18n::t(&app, "deps.lo_installed_body"),
                     crate::notify::Buttons::Details,
                 );
             }
             Ok(status)
         }
         Err(message) => {
+            let message = crate::i18n::localize(&app, &message);
             let cancelled = cancel_flag(&kind).load(Ordering::SeqCst);
             emit(
                 &app,
@@ -183,7 +185,7 @@ pub async fn install_dep(app: AppHandle, kind: String) -> Result<Value, String> 
             if kind == "libreoffice" && !cancelled {
                 crate::notify::show(
                     &app,
-                    "Gagal memasang LibreOffice",
+                    &crate::i18n::t(&app, "deps.lo_failed_title"),
                     &message,
                     crate::notify::Buttons::Details,
                 );

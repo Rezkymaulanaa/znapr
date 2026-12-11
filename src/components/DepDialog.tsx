@@ -4,6 +4,7 @@ import { listen } from "@tauri-apps/api/event";
 import { ArrowDownload24Regular } from "@fluentui/react-icons";
 import { cancelDep, DEP_INFO, installDep, type DepProgress } from "../lib/deps";
 import { formatBytes } from "../lib/format";
+import { t } from "../lib/i18n";
 import { startAction } from "../lib/runAction";
 import { useAppStore, type DepDialogState } from "../lib/store";
 import "./cards/cards.css";
@@ -68,8 +69,8 @@ function DialogView({ dialog }: { dialog: DepDialogState }) {
   const pct = progress && progress.total > 0 ? Math.min(100, (progress.received / progress.total) * 100) : null;
   const stageText =
     progress?.stage === "download" && progress.total > 0
-      ? `Mengunduh… ${formatBytes(progress.received)} dari ${formatBytes(progress.total)}`
-      : (progress?.message ?? "Menyiapkan…");
+      ? t("dep.downloading", { done: formatBytes(progress.received), total: formatBytes(progress.total) })
+      : (progress?.message ?? t("dep.preparing"));
 
   return (
     <>
@@ -93,13 +94,13 @@ function DialogView({ dialog }: { dialog: DepDialogState }) {
             <ArrowDownload24Regular />
           </span>
           <div className="card-title">
-            <h2 id="dep-title">{info.title}</h2>
-            <p>{info.size} · hanya sekali</p>
+            <h2 id="dep-title">{t(info.title)}</h2>
+            <p>{t("dep.once", { size: info.size })}</p>
           </div>
         </header>
 
         <div className="card-body">
-          <p className="dep-text">{info.body}</p>
+          <p className="dep-text">{t(info.body)}</p>
           {phase === "running" && (
             <div className="dep-progress">
               <div className="job-progress" role="progressbar" aria-valuenow={pct ?? undefined} aria-valuemin={0} aria-valuemax={100}>
@@ -125,21 +126,21 @@ function DialogView({ dialog }: { dialog: DepDialogState }) {
           {phase === "ask" && (
             <>
               <button type="button" className="btn" onClick={close}>
-                Batal
+                {t("card.cancel")}
               </button>
               <button type="button" className="btn btn-accent" onClick={start}>
-                {dialog.kind === "libreoffice" ? "Unduh & pasang" : "Unduh"}
+                {dialog.kind === "libreoffice" ? t("dep.download_install") : t("dep.download")}
               </button>
             </>
           )}
           {phase === "running" && (
             <>
               <button type="button" className="btn" onClick={cancel}>
-                Batalkan
+                {t("dep.cancel")}
               </button>
               {dialog.kind === "libreoffice" && (
-                <button type="button" className="btn btn-accent" onClick={close} title="Notifikasi muncul saat selesai">
-                  Lanjutkan di latar belakang
+                <button type="button" className="btn btn-accent" onClick={close} title={t("dep.background_hint")}>
+                  {t("dep.background")}
                 </button>
               )}
             </>
@@ -147,10 +148,10 @@ function DialogView({ dialog }: { dialog: DepDialogState }) {
           {phase === "error" && (
             <>
               <button type="button" className="btn" onClick={close}>
-                Tutup
+                {t("dep.close")}
               </button>
               <button type="button" className="btn btn-accent" onClick={start}>
-                Coba lagi
+                {t("dep.retry")}
               </button>
             </>
           )}

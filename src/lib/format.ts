@@ -1,4 +1,6 @@
-/** Ukuran file dalam format Indonesia, mis. "12,4 MB". */
+import { locale } from "./i18n";
+
+/** Ukuran file sesuai bahasa: "12,4 MB" (Indonesia) / "12.4 MB" (English). */
 export function formatBytes(bytes: number): string {
   const units = ["B", "KB", "MB", "GB"];
   let value = bytes;
@@ -7,5 +9,5 @@ export function formatBytes(bytes: number): string {
     value /= 1024;
     unit++;
   }
-  return `${value.toLocaleString("id-ID", { maximumFractionDigits: unit === 0 ? 0 : 1 })} ${units[unit]}`;
+  return `${value.toLocaleString(locale(), { maximumFractionDigits: unit === 0 ? 0 : 1 })} ${units[unit]}`;
 }

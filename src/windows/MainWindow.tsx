@@ -10,6 +10,7 @@ import {
   Settings24Regular,
 } from "@fluentui/react-icons";
 import { reducedMotionMode, useSettingsSync } from "../lib/settings";
+import { t, useLang } from "../lib/i18n";
 import { useAppStore, type Route } from "../lib/store";
 import { startAction } from "../lib/runAction";
 import { useJobSync } from "../lib/jobs";
@@ -22,9 +23,9 @@ import Settings from "./Settings";
 import "./MainWindow.css";
 
 const NAV: { route: Route; label: string; icon: ReactNode }[] = [
-  { route: "home", label: "Beranda", icon: <Home24Regular /> },
-  { route: "history", label: "Riwayat", icon: <History24Regular /> },
-  { route: "settings", label: "Pengaturan", icon: <Settings24Regular /> },
+  { route: "home", label: "nav.home", icon: <Home24Regular /> },
+  { route: "history", label: "nav.history", icon: <History24Regular /> },
+  { route: "settings", label: "nav.settings", icon: <Settings24Regular /> },
 ];
 
 export default function MainWindow() {
@@ -33,6 +34,8 @@ export default function MainWindow() {
   useJobSync();
   useSettingsSync();
   const settings = useAppStore((s) => s.settings);
+  // Ganti bahasa → render ulang seluruh isi jendela agar semua teks t() ikut berganti.
+  const lang = useLang();
 
   // Sinkron dengan tray: navigasi dari menu & status jeda pemicu.
   useEffect(() => {
@@ -48,7 +51,7 @@ export default function MainWindow() {
   return (
     // Animasi sesuai Pengaturan: penuh / dikurangi / ikuti "Efek animasi" Windows (PRD 9.4).
     <MotionConfig reducedMotion={reducedMotionMode(settings)}>
-      <div className="app">
+      <div className="app" key={lang}>
         <nav className="sidebar">
           <div className="brand">
             <span className="brand-mark" aria-hidden />
@@ -72,12 +75,12 @@ export default function MainWindow() {
                 />
               )}
               {item.icon}
-              <span>{item.label}</span>
+              <span>{t(item.label)}</span>
             </button>
           ))}
           {triggerPaused && (
             <div className="paused-badge" role="status">
-              <PauseCircle20Regular /> Pemicu dijeda
+              <PauseCircle20Regular /> {t("nav.paused")}
             </div>
           )}
         </nav>
@@ -136,14 +139,14 @@ function Home() {
   return (
     <>
       <header className="page-header">
-        <h2>Beranda</h2>
-        <p>Drag file ke jendela ini, lalu lepaskan di aksi yang diinginkan pada roda.</p>
+        <h2>{t("nav.home")}</h2>
+        <p>{t("home.subtitle")}</p>
       </header>
 
       <div className="glass dropzone" data-hover={dragging}>
         <ArrowDownload48Regular className="dropzone-icon" />
-        <h3>{dragging ? "Pilih aksi di roda" : "Drag file ke sini"}</h3>
-        <p>PDF, dokumen Office, dan gambar. Semua diproses di perangkat ini, tanpa internet.</p>
+        <h3>{dragging ? t("home.drop_active") : t("home.drop_idle")}</h3>
+        <p>{t("home.drop_hint")}</p>
       </div>
 
       <JobList />

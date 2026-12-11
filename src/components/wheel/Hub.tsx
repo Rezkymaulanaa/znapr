@@ -8,6 +8,7 @@ import {
   Image24Regular,
 } from "@fluentui/react-icons";
 import type { WheelModel } from "../../lib/actions";
+import { t, tn } from "../../lib/i18n";
 import { HUB_R } from "./geometry";
 
 const KIND_ICON = {
@@ -30,7 +31,7 @@ export default function Hub({ model, hovered }: { model: WheelModel; hovered: bo
       transition={{ duration: 0.12 }}
     >
       <Icon className="wheel-hub-icon" />
-      <span>{hovered ? "Batal" : model.hubLabel}</span>
+      <span>{hovered ? t("wheel.cancel") : tn(model.hubCount.key, model.hubCount.n)}</span>
     </motion.div>
   );
 }
