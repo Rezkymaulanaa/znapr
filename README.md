@@ -74,7 +74,7 @@ engine/         Engine pemrosesan Python (sidecar)
 - [x] M3: Kartu input & job
 - [x] M4: Pemicu global dari Explorer
 - [x] M5: Dependensi (Office, LibreOffice, paket OCR)
-- [ ] M6: Pengaturan & poles
+- [x] M6: Pengaturan & poles
 - [ ] M7: Rilis
 
 ## Lisensi
