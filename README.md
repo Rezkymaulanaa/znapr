@@ -74,7 +74,14 @@ engine/         Engine pemrosesan Python (sidecar)
 - [x] M4: Pemicu global dari Explorer
 - [x] M5: Dependensi (Office, LibreOffice, paket OCR)
 - [x] M6: Pengaturan & poles
-- [ ] M7: Rilis
+- [x] M7: Rilis 0.1.0 (installer NSIS per-user, 63,6 MB)
+
+### Belum diuji
+
+- Monitor kedua (termasuk monitor dengan scaling berbeda).
+- Instalasi bersih di PC lain dan di Windows 10.
+- Installer belum ditandatangani, jadi Windows SmartScreen menampilkan peringatan
+  "Windows protected your PC" saat instalasi pertama (pilih **More info → Run anyway**).
 
 ## Lisensi
 

@@ -372,25 +372,29 @@ Semua fitur masuk rilis 1.0. Urutan ini untuk pengembangan bertahap agar setiap 
 | **M7 — Rilis** | Bundel PyInstaller, installer NSIS/MSI, uji di Windows 10 & 11 bersih | Installer terpasang dan semua fitur jalan di mesin yang baru di-install |
 
 ## 16. Kriteria penerimaan (ringkas)
-- [ ] Drag 1 PDF dari Explorer + tahan Ctrl → roda PDF tampil dengan 6 irisan sesuai Bagian 6.
-- [ ] Drag tanpa Ctrl → perilaku drag-drop Windows normal, roda tidak muncul.
-- [ ] Drop di hub atau tekan Esc → tidak ada yang diproses.
-- [ ] Compress PDF 10 MB menghasilkan file lebih kecil dalam ≤ 5 detik; file asli utuh.
-- [ ] Merge 3 PDF dengan urutan yang diubah di kartu → hasil sesuai urutan.
-- [ ] Split `1-3, 5` → menghasilkan 2 file yang benar.
-- [ ] Rotate 90° kanan pada halaman 2 saja → hanya halaman 2 yang berputar.
-- [ ] `.docx`, `.xlsx`, `.pptx` → PDF berhasil, baik dengan MS Office maupun LibreOffice.
-- [ ] PDF → Word menghasilkan `.docx` yang bisa dibuka di Word.
-- [ ] 5 foto JPG → 1 PDF A4 dengan orientasi foto yang benar.
-- [ ] PDF 3 halaman → 3 file JPG 150 DPI di folder `nama_images/`.
-- [ ] Kompres & ubah ukuran gambar menghasilkan file lebih kecil dengan rasio terjaga.
-- [ ] OCR pada PDF hasil scan → teks bisa dicari (Ctrl+F) di pembaca PDF.
-- [ ] Kunci PDF → membuka file meminta password; Buka kunci dengan sandi benar → file terbuka tanpa password.
-- [ ] Watermark "RAHASIA" 30% tengah miring tampil di semua halaman.
-- [ ] Nomor halaman "1 dari N", mulai dari halaman 3 → halaman 1–2 tanpa nomor.
-- [ ] Nama hasil sesuai Bagian 10; tidak ada file yang tertimpa.
-- [ ] Tema gelap/terang mengikuti Windows; animasi berkurang saat efek animasi Windows dimatikan.
-- [ ] Roda tampil benar di monitor kedua dan pada scaling 125%/150%.
+Status per 14 Des 2026 (versi 0.1.0, diuji di Windows 11 Home, satu monitor):
+
+- [x] Drag 1 PDF dari Explorer + tahan Ctrl → roda PDF tampil dengan 6 irisan sesuai Bagian 6.
+- [x] Drag tanpa Ctrl → perilaku drag-drop Windows normal, roda tidak muncul.
+- [x] Drop di hub atau tekan Esc → tidak ada yang diproses.
+- [x] Compress PDF 10 MB menghasilkan file lebih kecil dalam ≤ 5 detik; file asli utuh.
+- [x] Merge 3 PDF dengan urutan yang diubah di kartu → hasil sesuai urutan.
+- [x] Split `1-3, 5` → menghasilkan 2 file yang benar.
+- [x] Rotate 90° kanan pada halaman 2 saja → hanya halaman 2 yang berputar.
+- [x] `.docx`, `.xlsx`, `.pptx` → PDF berhasil, baik dengan MS Office maupun LibreOffice.
+- [x] PDF → Word menghasilkan `.docx` yang bisa dibuka di Word.
+- [x] 5 foto JPG → 1 PDF A4 dengan orientasi foto yang benar.
+- [x] PDF 3 halaman → 3 file JPG 150 DPI di folder `nama_images/`.
+- [x] Kompres & ubah ukuran gambar menghasilkan file lebih kecil dengan rasio terjaga.
+- [x] OCR pada PDF hasil scan → teks bisa dicari (Ctrl+F) di pembaca PDF.
+- [x] Kunci PDF → membuka file meminta password; Buka kunci dengan sandi benar → file terbuka tanpa password.
+- [x] Watermark "RAHASIA" 30% tengah miring tampil di semua halaman.
+- [x] Nomor halaman "1 dari N", mulai dari halaman 3 → halaman 1–2 tanpa nomor.
+- [x] Nama hasil sesuai Bagian 10; tidak ada file yang tertimpa.
+- [x] Tema gelap/terang mengikuti Windows; animasi berkurang saat efek animasi Windows dimatikan.
+- [x] Roda tampil benar pada scaling 125%/150%.
+- [ ] Roda tampil benar di monitor kedua. *(belum diuji: tidak ada monitor kedua)*
+- [ ] Installer diuji di mesin bersih (Windows 10 dan Windows 11 lain), termasuk SmartScreen dan antivirus. *(belum diuji)*
 
 ## 17. Risiko & mitigasi
 | Risiko | Mitigasi |
