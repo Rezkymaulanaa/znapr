@@ -7,7 +7,7 @@ from typing import Callable
 from ..job import Job
 from ..tools import find_ghostscript, find_soffice, find_tessdata, has_ms_office
 from .convert import combine_to_pdf, office_to_pdf, pdf_to_word
-from .helpers import inspect, preview, thumbnails
+from .helpers import inspect, page_thumbnails, preview, thumbnails
 from .images import compress_image, images_to_pdf, pdf_to_images, resize_image
 from .ocr import ocr
 from .pdf_core import compress_pdf, merge_pdf, rotate_pdf, split_pdf
@@ -51,4 +51,5 @@ OPS: dict[str, tuple[Callable[[Job], None], bool]] = {
     "inspect": (inspect, True),
     "thumbnails": (thumbnails, True),
     "preview": (preview, True),
+    "page_thumbnails": (page_thumbnails, True),
 }

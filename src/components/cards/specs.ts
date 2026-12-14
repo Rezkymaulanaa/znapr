@@ -40,7 +40,9 @@ export type Field =
   | (Base & { kind: "slider"; default: number; min: number; max: number; step: number; format: (n: number) => string })
   | (Base & { kind: "color"; default: string; options: Option[] })
   | { kind: "order"; key: "order"; label: string }
-  | { kind: "preview"; key: "preview"; label: string; of: "watermark_pdf" | "page_numbers" };
+  | { kind: "preview"; key: "preview"; label: string; of: "watermark_pdf" | "page_numbers" }
+  /** Grid thumbnail halaman yang mengisi field teks `target` (hanya untuk satu PDF). */
+  | (Base & { kind: "pages"; target: string; mode: "split" | "select" });
 
 export interface CardSpec {
   fields: Field[];
@@ -97,6 +99,7 @@ export const SPECS: Record<string, CardSpec> = {
         showIf: (v) => v.mode === "ranges",
         validate: (value, _v, ctx) => rangeError(value, ctx.pageCount),
       },
+      { kind: "pages", key: "ranges_picker", label: "pages.label", target: "ranges", mode: "split", showIf: (v) => v.mode === "ranges" },
       {
         kind: "number", key: "n", label: "f.n", default: 2, min: 1,
         max: (ctx) => ctx.pageCount, showIf: (v) => v.mode === "every_n",
@@ -128,6 +131,7 @@ export const SPECS: Record<string, CardSpec> = {
         showIf: (v) => v.which === "some",
         validate: (value, _v, ctx) => rangeError(value, ctx.pageCount),
       },
+      { kind: "pages", key: "pages_picker", label: "pages.label", target: "pages", mode: "select", showIf: (v) => v.which === "some" },
     ],
     toOptions: (v) => ({ angle: v.angle, pages: v.which === "all" ? "all" : v.pages }),
   },
@@ -301,7 +305,7 @@ export const SPECS: Record<string, CardSpec> = {
 export function initialValues(fields: Field[]): Values {
   const v: Values = {};
   for (const f of fields) {
-    if (f.kind === "order" || f.kind === "preview") continue;
+    if (f.kind === "order" || f.kind === "preview" || f.kind === "pages") continue;
     v[f.key] = f.default ?? "";
   }
   return v;
@@ -311,7 +315,7 @@ export function initialValues(fields: Field[]): Values {
 export function validate(fields: Field[], v: Values, ctx: Ctx): Record<string, string> {
   const errors: Record<string, string> = {};
   for (const f of fields) {
-    if (f.kind === "order" || f.kind === "preview") continue;
+    if (f.kind === "order" || f.kind === "preview" || f.kind === "pages") continue;
     if (f.showIf && !f.showIf(v)) continue;
     if (f.kind === "text" && f.validate) {
       const err = f.validate(String(v[f.key] ?? ""), v, ctx);

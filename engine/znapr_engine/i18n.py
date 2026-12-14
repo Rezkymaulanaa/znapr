@@ -80,6 +80,9 @@ _CATALOG: list[tuple[str, str]] = [
     (r"Ukuran nomor harus antara 6 dan 72\.", "Number size must be between 6 and 72."),
     (r"Bahasa OCR harus Indonesia, Inggris, atau keduanya\.", "OCR language must be Indonesian, English, or both."),
     (r"Ukuran thumbnail harus 16–512 px\.", "Thumbnail size must be 16–512 px."),
+    (r"Ukuran thumbnail harus 32–512 px\.", "Thumbnail size must be 32–512 px."),
+    (r"Halaman awal harus angka 1 atau lebih\.", "Start page must be 1 or more."),
+    (r"Jumlah halaman per permintaan harus 1–48\.", "Pages per request must be 1–48."),
     (r"Pratinjau hanya untuk watermark dan nomor halaman\.", "Preview is only available for watermark and page numbers."),
     # ---------- catatan hasil ----------
     (r"File sudah optimal\.", "The file is already optimized."),

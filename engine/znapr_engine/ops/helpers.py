@@ -2,6 +2,7 @@
 
 - inspect    : jenis file, jumlah halaman, status terkunci, dan cek password.
 - thumbnails : gambar kecil (data URL) untuk daftar urutan merge/gabung.
+- page_thumbnails : thumbnail tiap halaman satu PDF (bertahap) untuk memilih halaman.
 - preview    : pratinjau halaman dengan watermark / nomor halaman.
 """
 
@@ -100,6 +101,37 @@ def thumbnails(job: Job) -> None:
             url = None  # thumbnail opsional; kartu menampilkan ikon jenis file
         result[str(path)] = url
     job.extra["thumbnails"] = result
+
+
+MAX_PAGE_BATCH = 48
+
+
+def page_thumbnails(job: Job) -> None:
+    """Thumbnail halaman `start`..`start+count-1` (1-based) dari satu PDF.
+
+    Hasil: pages = [{n, url}], total = jumlah halaman. Kartu memanggil bertahap agar PDF
+    tebal tetap cepat tampil.
+    """
+    size = job.options.get("size", 120)
+    start = job.options.get("start", 1)
+    count = job.options.get("count", 24)
+    if not isinstance(size, int) or not 32 <= size <= 512:
+        raise invalid_option("Ukuran thumbnail harus 32–512 px.")
+    if not isinstance(start, int) or start < 1:
+        raise invalid_option("Halaman awal harus angka 1 atau lebih.")
+    if not isinstance(count, int) or not 1 <= count <= MAX_PAGE_BATCH:
+        raise invalid_option("Jumlah halaman per permintaan harus 1–48.")
+    src = job.inputs[0]
+    with open_pymupdf(src, job.options.get("password")) as doc:
+        total = doc.page_count
+        pages = []
+        for index in range(start - 1, min(start - 1 + count, total)):
+            page = doc[index]
+            zoom = size / max(page.rect.width, page.rect.height)
+            pix = page.get_pixmap(matrix=pymupdf.Matrix(zoom, zoom), alpha=False)
+            pages.append({"n": index + 1, "url": _data_url(Image.frombytes("RGB", (pix.width, pix.height), pix.samples))})
+    job.extra["pages"] = pages
+    job.extra["total"] = total
 
 
 def preview(job: Job) -> None:

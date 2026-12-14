@@ -9,11 +9,14 @@ import { submitAction } from "../../lib/runAction";
 import { useAppStore, type CardState } from "../../lib/store";
 import { ColorSwatches, NumberField, Segmented, Slider, TextField } from "./fields";
 import OrderList from "./OrderList";
+import PagePicker from "./PagePicker";
 import Preview from "./Preview";
 import { initialValues, label, PASSWORD_FIELD, SPECS, validate, type Field, type Option, type Values } from "./specs";
 import "./cards.css";
 
 const CARD_W = 320;
+/** Kartu dengan grid halaman dibuat lebih lebar agar thumbnail terbaca. */
+const CARD_W_WIDE = 412;
 const MAX_PASSWORD_ATTEMPTS = 3;
 
 /** Kartu kaca untuk aksi yang butuh input (PRD 7.1 langkah 5, 9.5). */
@@ -51,6 +54,12 @@ function CardView({ card }: { card: CardState }) {
   const ctx = { files: card.files, info: card.info, pageCount: pages.length ? Math.min(...pages) : undefined };
   const errors = validate(fields, values, ctx);
   if (passwordError) errors.password = passwordError;
+  // Grid halaman hanya untuk satu PDF yang jumlah halamannya diketahui.
+  const single = card.files.length === 1 ? card.info[0] : undefined;
+  const pickerTotal = single?.kind === "pdf" ? single.pages : undefined;
+  const showsPicker = (f: Field) => f.kind === "pages" && (!f.showIf || f.showIf(values));
+  const wide = card.files.length === 1 && fields.some(showsPicker) && (pickerTotal !== undefined || single?.password_ok === false);
+  const cardW = wide ? CARD_W_WIDE : CARD_W;
   const shownError = (key: string) => (submitted || touched.has(key) ? errors[key] : undefined);
 
   const set = (key: string, value: string | number) => {
@@ -69,7 +78,7 @@ function CardView({ card }: { card: CardState }) {
     const place = () => {
       const h = ref.current?.offsetHeight ?? 300;
       setPos({
-        left: Math.max(16, Math.min(card.anchor.x - CARD_W / 2, window.innerWidth - CARD_W - 16)),
+        left: Math.max(16, Math.min(card.anchor.x - cardW / 2, window.innerWidth - cardW - 16)),
         top: Math.max(16, Math.min(card.anchor.y - 48, window.innerHeight - h - 16)),
       });
     };
@@ -77,7 +86,7 @@ function CardView({ card }: { card: CardState }) {
     // Overlay bisa berubah ukuran setelah kartu dibuat (mis. ditampilkan ulang dari posisi parkir).
     window.addEventListener("resize", place);
     return () => window.removeEventListener("resize", place);
-  }, [card.anchor.x, card.anchor.y]);
+  }, [card.anchor.x, card.anchor.y, cardW]);
 
   // Fokus otomatis ke kontrol pertama (PRD 9.5).
   useEffect(() => {
@@ -167,7 +176,7 @@ function CardView({ card }: { card: CardState }) {
         style={{
           left: pos.left,
           top: pos.top,
-          width: CARD_W,
+          width: cardW,
           transformOrigin: `${card.anchor.x - pos.left}px ${card.anchor.y - pos.top}px`,
         }}
         initial={{ opacity: 0, scale: 0.3 }}
@@ -247,6 +256,21 @@ function CardView({ card }: { card: CardState }) {
                 return <ColorSwatches key={f.key} label={t(f.label)} value={String(values[f.key])} options={opts(f.options)} onChange={(v) => set(f.key, v)} />;
               case "order":
                 return <OrderList key="order" label={t(f.label)} items={order} onChange={setOrder} password={values.password ? String(values.password) : undefined} />;
+              case "pages": {
+                if (!wide) return null;
+                return (
+                  <PagePicker
+                    key={f.key}
+                    file={card.files[0]}
+                    total={pickerTotal}
+                    value={String(values[f.target] ?? "")}
+                    onChange={(v) => set(f.target, v)}
+                    mode={f.mode}
+                    password={values.password ? String(values.password) : undefined}
+                    locked={pickerTotal === undefined && !values.password}
+                  />
+                );
+              }
               case "preview":
                 return (
                   <Preview

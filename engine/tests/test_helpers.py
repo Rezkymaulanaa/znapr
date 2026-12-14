@@ -62,3 +62,21 @@ def test_preview_validates_options(tmp_path, engine):
     src = make_pdf(tmp_path / "a.pdf")
     final, _ = engine("preview", [src], of="watermark_pdf", text="")
     assert final["code"] == "INVALID_OPTION"
+
+
+def test_page_thumbnails_in_batches(tmp_path, engine):
+    src = make_pdf(tmp_path / "a.pdf", pages=5)
+    final, _ = engine("page_thumbnails", [src], start=4, count=10, size=64)
+    assert final["type"] == "result", final
+    assert final["total"] == 5
+    assert [p["n"] for p in final["pages"]] == [4, 5]
+    assert all(p["url"].startswith("data:image/jpeg;base64,") for p in final["pages"])
+    assert final["outputs"] == []
+
+
+def test_page_thumbnails_needs_password(tmp_path, engine):
+    locked = _lock(engine, make_pdf(tmp_path / "b.pdf", pages=2))
+    bad, _ = engine("page_thumbnails", [locked])
+    assert bad["type"] == "error" and bad["code"] == "PDF_ENCRYPTED"
+    ok, _ = engine("page_thumbnails", [locked], password="kunci")
+    assert len(ok["pages"]) == 2
