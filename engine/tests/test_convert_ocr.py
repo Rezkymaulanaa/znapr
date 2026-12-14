@@ -156,7 +156,7 @@ def test_cli_detect():
     code, events = _cli(json.dumps({"op": "detect"}))
     assert code == 0
     detect = next(e for e in events if e["type"] == "detect")
-    assert set(detect) >= {"ghostscript", "ms_office", "libreoffice", "tessdata"}
+    assert set(detect) >= {"ms_office", "libreoffice", "tessdata"}
 
 
 def test_cli_stdin_unicode_filename_without_utf8_mode(tmp_path):

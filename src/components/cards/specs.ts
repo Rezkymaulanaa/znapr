@@ -42,7 +42,9 @@ export type Field =
   | { kind: "order"; key: "order"; label: string }
   | { kind: "preview"; key: "preview"; label: string; of: "watermark_pdf" | "page_numbers" }
   /** Grid thumbnail halaman yang mengisi field teks `target` (hanya untuk satu PDF). */
-  | (Base & { kind: "pages"; target: string; mode: "split" | "select" });
+  | (Base & { kind: "pages"; target: string; mode: "split" | "select" })
+  /** Perkiraan ukuran hasil Compress PDF untuk kekuatan yang dipilih. */
+  | { kind: "estimate"; key: "estimate"; label: string };
 
 export interface CardSpec {
   fields: Field[];
@@ -67,6 +69,13 @@ export const PASSWORD_FIELD: Field = {
   validate: required("f.password.err"),
 };
 
+/** Preset Compress PDF → kekuatan 0–100 (sama dengan engine/znapr_engine/ops/compress.py). */
+export const COMPRESS_PRESETS: Record<string, number> = { low: 25, medium: 50, high: 75 };
+
+/** Kekuatan kompresi dari nilai kartu: preset, atau slider bila "Atur sendiri". */
+export const compressStrength = (v: Values) =>
+  v.level === "custom" ? Number(v.strength) : (COMPRESS_PRESETS[String(v.level)] ?? 50);
+
 export const SPECS: Record<string, CardSpec> = {
   compress_pdf: {
     fields: [
@@ -76,9 +85,16 @@ export const SPECS: Record<string, CardSpec> = {
           { value: "low", label: "f.level.low", hint: "f.level.low.hint" },
           { value: "medium", label: "f.level.medium", hint: "f.level.medium.hint" },
           { value: "high", label: "f.level.high", hint: "f.level.high.hint" },
+          { value: "custom", label: "f.level.custom", hint: "f.level.custom.hint" },
         ],
       },
+      {
+        kind: "slider", key: "strength", label: "f.strength", default: 50, min: 0, max: 100, step: 5,
+        format: (n) => `${n}`, showIf: (v) => v.level === "custom",
+      },
+      { kind: "estimate", key: "estimate", label: "estimate.label" },
     ],
+    toOptions: (v) => ({ strength: compressStrength(v) }),
   },
 
   merge_pdf: { fields: [orderField], submitLabel: "card.submit.merge" },
@@ -305,7 +321,7 @@ export const SPECS: Record<string, CardSpec> = {
 export function initialValues(fields: Field[]): Values {
   const v: Values = {};
   for (const f of fields) {
-    if (f.kind === "order" || f.kind === "preview" || f.kind === "pages") continue;
+    if (f.kind === "order" || f.kind === "preview" || f.kind === "pages" || f.kind === "estimate") continue;
     v[f.key] = f.default ?? "";
   }
   return v;
@@ -315,7 +331,7 @@ export function initialValues(fields: Field[]): Values {
 export function validate(fields: Field[], v: Values, ctx: Ctx): Record<string, string> {
   const errors: Record<string, string> = {};
   for (const f of fields) {
-    if (f.kind === "order" || f.kind === "preview" || f.kind === "pages") continue;
+    if (f.kind === "order" || f.kind === "preview" || f.kind === "pages" || f.kind === "estimate") continue;
     if (f.showIf && !f.showIf(v)) continue;
     if (f.kind === "text" && f.validate) {
       const err = f.validate(String(v[f.key] ?? ""), v, ctx);

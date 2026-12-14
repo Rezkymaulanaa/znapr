@@ -46,7 +46,7 @@ Znapr adalah aplikasi desktop yang menghadirkan fitur-fitur ala iLovePDF (kompre
 ### 5.1 Inti PDF
 | ID | Fitur | Deskripsi | Butuh input? |
 |---|---|---|---|
-| PDF-01 | **Compress** | Perkecil ukuran PDF. Level: Rendah (kualitas tinggi), Sedang (default), Tinggi (ukuran terkecil) | Ya (level, bisa dilewati dengan Enter = default) |
+| PDF-01 | **Compress** | Perkecil ukuran PDF. Level: Rendah (kualitas tinggi), Sedang (default), Tinggi (ukuran terkecil), atau Atur sendiri (slider 0–100); kartu menampilkan perkiraan ukuran hasil sebelum diproses | Ya (level, bisa dilewati dengan Enter = default) |
 | PDF-02 | **Merge** | Gabungkan 2+ PDF menjadi satu. Urutan default = urutan nama file; bisa diubah dengan drag di kartu | Ya (urutan) |
 | PDF-03 | **Split** | Pisah PDF: per rentang (mis. `1-3, 5, 8-10`), setiap halaman, atau setiap N halaman | Ya |
 | PDF-04 | **Rotate** | Putar 90° kanan / 90° kiri / 180°; semua halaman atau halaman tertentu | Ya |
@@ -147,7 +147,7 @@ PROCESSING → DONE / ERROR → IDLE
 │ Frontend (React + TS)    │                 │ Engine sidecar (Python → .exe)   │
 │ Roda, kartu input, pil   │                 │ pikepdf, PyMuPDF, Pillow,        │
 │ progres, pengaturan,     │                 │ pdf2docx, img2pdf                │
-│ riwayat (Framer Motion)  │                 │ + Ghostscript, Tesseract,        │
+│ riwayat (Framer Motion)  │                 │ + Tesseract (via PyMuPDF),       │
 └──────────────────────────┘                 │   MS Office (COM) / LibreOffice  │
                                              └──────────────────────────────────┘
 ```
@@ -188,7 +188,7 @@ Contoh keluaran:
 **Pemetaan operasi → pustaka**
 | Operasi | Pustaka / alat |
 |---|---|
-| `compress_pdf` | Ghostscript (`-dPDFSETTINGS=/printer` · `/ebook` · `/screen`); jika hasil lebih besar dari asli, kembalikan file asli + pesan "Sudah optimal" |
+| `compress_pdf` | pikepdf + Pillow: hanya foto yang diperkecil ke DPI target (dihitung dari ukuran tampil di halaman) dan di-encode ulang ke JPEG; teks, vektor, font, dan transparansi tidak disentuh. Kekuatan 0–100 (preset 25/50/75) → 300→72 DPI, kualitas 92→35. `compress_estimate` menjalankan proses yang sama untuk perkiraan ukuran. Jika hasil lebih besar dari asli, kembalikan file asli + pesan "Sudah optimal". (Direvisi 14 Des 2026: Ghostscript diganti karena merusak soft mask transparansi dan lambat.) |
 | `merge_pdf`, `split_pdf`, `rotate_pdf` | pikepdf |
 | `office_to_pdf` | Microsoft Office via COM (PowerShell / `pywin32`) bila terpasang; jika tidak, LibreOffice `soffice --headless --convert-to pdf` |
 | `pdf_to_word` | pdf2docx |
@@ -202,7 +202,6 @@ Contoh keluaran:
 ### 8.5 Dependensi berat (diunduh sesuai kebutuhan)
 | Dependensi | Dipakai untuk | Strategi |
 |---|---|---|
-| Ghostscript | Compress PDF | Dibundel di installer |
 | Microsoft Office | Office → PDF | Dideteksi otomatis (registry/COM). Prioritas utama |
 | LibreOffice | Office → PDF (cadangan) | Jika Office tidak ada: tampilkan dialog "Butuh LibreOffice (± 350 MB). Unduh sekarang?" → unduh dari situs resmi **hanya setelah pengguna setuju** |
 | Tesseract + data bahasa `ind`, `eng` | OCR | Diunduh pertama kali OCR dipakai, dengan persetujuan pengguna |
@@ -346,7 +345,7 @@ znapr/
 │  │  ├─ jobs.rs             # Antrean job & komunikasi sidecar
 │  │  ├─ deps.rs             # Deteksi/unduh Office, LibreOffice, Tesseract
 │  │  └─ tray.rs
-│  ├─ binaries/              # znapr-engine.exe, gswin64c.exe (sidecar)
+│  ├─ binaries/              # znapr-engine.exe (sidecar)
 │  └─ tauri.conf.json
 └─ engine/                   # Python
    ├─ znapr_engine/
@@ -370,7 +369,7 @@ Semua fitur masuk rilis 1.0. Urutan ini untuk pengembangan bertahap agar setiap 
 | **M4 — Pemicu global** | Hook mouse/keyboard, deteksi drag dari Explorer, overlay transparan multi-monitor & DPI | Drag dari Explorer + Ctrl → roda muncul ≤ 150 ms; drag biasa tanpa Ctrl tidak terganggu |
 | **M5 — Dependensi** | Deteksi MS Office (COM), alur unduh LibreOffice & Tesseract dengan persetujuan | Konversi Office & OCR berhasil di laptop dengan dan tanpa MS Office |
 | **M6 — Pengaturan & poles** | Halaman Pengaturan, autostart, tema, reduced motion, bahasa, penanganan error Bagian 12 | Semua kriteria penerimaan Bagian 16 lulus |
-| **M7 — Rilis** | Bundel PyInstaller + Ghostscript, installer NSIS/MSI, uji di Windows 10 & 11 bersih | Installer terpasang dan semua fitur jalan di mesin yang baru di-install |
+| **M7 — Rilis** | Bundel PyInstaller, installer NSIS/MSI, uji di Windows 10 & 11 bersih | Installer terpasang dan semua fitur jalan di mesin yang baru di-install |
 
 ## 16. Kriteria penerimaan (ringkas)
 - [ ] Drag 1 PDF dari Explorer + tahan Ctrl → roda PDF tampil dengan 6 irisan sesuai Bagian 6.
@@ -405,7 +404,7 @@ Semua fitur masuk rilis 1.0. Urutan ini untuk pengembangan bertahap agar setiap 
 
 ## 18. Catatan lisensi
 - Znapr dirilis di bawah **AGPL-3.0** (file `LICENSE`).
-- **Ghostscript** dan **PyMuPDF** berlisensi **AGPL-3.0**: aman untuk penggunaan pribadi dan portofolio dengan kode sumber terbuka. Jika kelak dijual sebagai aplikasi tertutup, perlu lisensi komersial atau penggantian pustaka (mis. pypdfium2 + pikepdf).
+- **PyMuPDF** berlisensi **AGPL-3.0**: aman untuk penggunaan pribadi dan portofolio dengan kode sumber terbuka. Jika kelak dijual sebagai aplikasi tertutup, perlu lisensi komersial atau penggantian pustaka (mis. pypdfium2 + pikepdf).
 - pikepdf (MPL-2.0), Pillow (HPND), pdf2docx (Apache-2.0 dengan dependensi PyMuPDF), img2pdf (LGPL-3.0), Tesseract (Apache-2.0), Fluent UI System Icons (MIT), Tauri (MIT/Apache-2.0).
 
 ## 19. Pertanyaan terbuka

@@ -120,7 +120,7 @@ async fn detect(app: &AppHandle) -> Result<Value, String> {
     Ok(result)
 }
 
-/// Status komponen: Ghostscript, Microsoft Office (Word/Excel/PowerPoint), LibreOffice, data OCR.
+/// Status komponen: Microsoft Office (Word/Excel/PowerPoint), LibreOffice, data OCR.
 #[tauri::command]
 pub async fn get_deps(app: AppHandle, refresh: bool) -> Result<Value, String> {
     if !refresh && let Some(cached) = app.state::<Deps>().cache.lock().unwrap().clone() {

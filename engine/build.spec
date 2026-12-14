@@ -1,5 +1,5 @@
 # PyInstaller spec untuk znapr-engine.exe (PRD 8.4: --onedir agar startup cepat).
-# Jalankan lewat `python build.py`, bukan langsung, agar Ghostscript ikut disalin.
+# Jalankan lewat `python build.py`, bukan langsung, agar uji asap ikut berjalan.
 # -*- mode: python ; coding: utf-8 -*-
 
 from PyInstaller.utils.hooks import collect_submodules

@@ -1,85 +1,15 @@
-"""PDF-01..04: compress (Ghostscript), merge, split, rotate (pikepdf)."""
+"""PDF-02..04: merge, split, rotate (pikepdf). Compress ada di ops/compress.py."""
 
 from __future__ import annotations
 
-import re
-import shutil
-import subprocess
 from pathlib import Path
 
 import pikepdf
 
-from ..errors import EngineError, invalid_option
+from ..errors import invalid_option
 from ..job import Job
 from ..naming import fit_child, merged_name, suffix_for
 from ..pdfio import open_pikepdf, pages_from_option, parse_ranges
-from ..tools import NO_WINDOW, find_ghostscript
-
-GS_SETTINGS = {"low": "/printer", "medium": "/ebook", "high": "/screen"}
-_GS_PAGE = re.compile(r"^Page (\d+)")
-
-
-def _page_count(path: Path, password: str | None) -> int:
-    with open_pikepdf(path, password) as pdf:
-        return len(pdf.pages)
-
-
-def compress_pdf(job: Job) -> None:
-    level = job.options.get("level", "medium")
-    if level not in GS_SETTINGS:
-        raise invalid_option("Level kompresi harus rendah, sedang, atau tinggi.")
-    gs = find_ghostscript()
-    if gs is None:
-        raise EngineError("GHOSTSCRIPT_MISSING", "Komponen kompresi PDF tidak ditemukan. Coba pasang ulang Znapr.")
-    password = job.options.get("password")
-    suffix = suffix_for(job.op, job.options)
-
-    def one(src: Path, progress) -> None:
-        total = _page_count(src, password)  # juga memvalidasi file & password
-        tmp = job.temp(f"{src.stem}{suffix}.pdf")
-        cmd = [
-            str(gs), "-sDEVICE=pdfwrite", "-dCompatibilityLevel=1.5",
-            f"-dPDFSETTINGS={GS_SETTINGS[level]}", "-dNOPAUSE", "-dBATCH", "-dSAFER",
-            f"-sOutputFile={tmp}",
-        ]
-        if password:
-            if '"' in password or "\\" in password:
-                cmd.append(f"-sPDFPassword={password}")  # karakter khusus: tidak aman untuk file argumen
-            else:
-                # Lewat file argumen (@file) agar password tidak terlihat di daftar proses.
-                argfile = job.temp("gs-args.txt")
-                # Ghostscript butuh newline di akhir file argumen agar kutipan ditutup dengan benar.
-                argfile.write_text(f'"-sPDFPassword={password}"\n', encoding="utf-8")
-                cmd.append(f"@{argfile}")
-        cmd.append(str(src))
-        proc = subprocess.Popen(
-            cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
-            encoding="utf-8", errors="replace", creationflags=NO_WINDOW,
-        )
-        tail: list[str] = []
-        assert proc.stdout is not None
-        for line in proc.stdout:
-            m = _GS_PAGE.match(line)
-            if m:
-                page = int(m.group(1))
-                progress(page / max(total, 1) * 95, f"Mengompres halaman {page}/{total}")
-            else:
-                tail = (tail + [line.rstrip()])[-10:]
-        if proc.wait() != 0 or not tmp.is_file():
-            raise EngineError("CONVERSION_FAILED", f"Gagal mengompres {src.name}.")
-
-        before, after = src.stat().st_size, tmp.stat().st_size
-        if after >= before:
-            # PRD 12: simpan salinan asli dengan nama _compressed dan beri tahu.
-            shutil.copyfile(src, tmp)
-            after = before
-            job.note("File sudah optimal.")
-        job.deliver(tmp, job.out_dir_for(src) / job.name_of(tmp))
-        job.add_stats(before_bytes=before, after_bytes=after)
-        progress(100, "Selesai")
-
-    job.each(one)
-
 
 def merge_pdf(job: Job) -> None:
     """Urutan = urutan `inputs` (kartu input sudah mengurutkan; default urut nama di frontend)."""

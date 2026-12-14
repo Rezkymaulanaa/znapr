@@ -8,10 +8,11 @@ import { t, tn } from "../../lib/i18n";
 import { submitAction } from "../../lib/runAction";
 import { useAppStore, type CardState } from "../../lib/store";
 import { ColorSwatches, NumberField, Segmented, Slider, TextField } from "./fields";
+import Estimate from "./Estimate";
 import OrderList from "./OrderList";
 import PagePicker from "./PagePicker";
 import Preview from "./Preview";
-import { initialValues, label, PASSWORD_FIELD, SPECS, validate, type Field, type Option, type Values } from "./specs";
+import { compressStrength, initialValues, label, PASSWORD_FIELD, SPECS, validate, type Field, type Option, type Values } from "./specs";
 import "./cards.css";
 
 const CARD_W = 320;
@@ -39,7 +40,11 @@ function CardView({ card }: { card: CardState }) {
     // Default dari Pengaturan (PRD 11): level kompresi PDF & kualitas gambar.
     const v = initialValues(fields);
     const s = useAppStore.getState().settings;
-    if (s && card.action.id === "compress_pdf") v.level = s.compressLevel;
+    if (s && card.action.id === "compress_pdf") {
+      v.level = s.compressLevel;
+      // Slider "Atur sendiri" mulai dari posisi preset default supaya perpindahannya mulus.
+      v.strength = compressStrength({ level: s.compressLevel });
+    }
     if (s && card.action.id === "compress_image") v.quality = s.imageQuality;
     return v;
   });
@@ -271,6 +276,15 @@ function CardView({ card }: { card: CardState }) {
                   />
                 );
               }
+              case "estimate":
+                return (
+                  <Estimate
+                    key="estimate"
+                    files={card.files}
+                    strength={compressStrength(values)}
+                    password={values.password ? String(values.password) : undefined}
+                  />
+                );
               case "preview":
                 return (
                   <Preview

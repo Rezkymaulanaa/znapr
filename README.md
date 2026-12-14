@@ -8,7 +8,7 @@ Alat file ala iLovePDF yang muncul langsung dari File Explorer: drag file sambil
 
 - Tauri v2 (Rust) untuk tray, hook global, dan antrean job
 - React + TypeScript + Vite, Framer Motion, Zustand, Fluent UI System Icons
-- Engine Python 3.14 sebagai sidecar: pikepdf, PyMuPDF, Pillow, pdf2docx, img2pdf, dan Ghostscript
+- Engine Python 3.14 sebagai sidecar: pikepdf, PyMuPDF, Pillow, pdf2docx, dan img2pdf
 
 ## Kebutuhan pengembangan (Windows 10/11)
 
@@ -18,7 +18,6 @@ Alat file ala iLovePDF yang muncul langsung dari File Explorer: drag file sambil
 | Rust (toolchain MSVC) | stable |
 | Visual Studio Build Tools | workload "Desktop development with C++" |
 | Python | 3.14 |
-| Ghostscript | 10.x, 64-bit (`gswin64c` ada di PATH) |
 | WebView2 Runtime | sudah bawaan Windows 11 |
 
 ## Menjalankan
@@ -48,14 +47,14 @@ Aplikasi berjalan di tray. Menutup jendela hanya menyembunyikannya; pakai menu t
 ## Membangun installer
 
 ```powershell
-# 1. Engine beku (PyInstaller) + Ghostscript, lalu uji asap semua jenis operasi
+# 1. Engine beku (PyInstaller), lalu uji asap semua jenis operasi
 cd engine; .venv\Scripts\python build.py; cd ..
 
 # 2. Installer NSIS (per-user, tanpa admin) di src-tauri\target\release\bundle\nsis\ 
 npm run tauri build
 ```
 
-Installer menyertakan engine dan Ghostscript; data OCR dan LibreOffice diunduh hanya setelah
+Installer menyertakan engine; data OCR dan LibreOffice diunduh hanya setelah
 pengguna setuju. Daftar komponen pihak ketiga: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## Struktur
@@ -80,6 +79,6 @@ engine/         Engine pemrosesan Python (sidecar)
 ## Lisensi
 
 Znapr dirilis di bawah [GNU AGPL-3.0](LICENSE). Lisensi ini dipilih karena Znapr memakai
-PyMuPDF dan Ghostscript yang juga berlisensi AGPL-3.0: siapa pun boleh memakai, mengubah,
+PyMuPDF yang juga berlisensi AGPL-3.0: siapa pun boleh memakai, mengubah,
 dan menyebarkan Znapr, asalkan kode sumber turunannya juga dibuka dengan lisensi yang sama.
 Rincian lisensi pustaka pihak ketiga ada di PRD Bagian 18.

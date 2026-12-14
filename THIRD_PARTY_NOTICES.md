@@ -7,7 +7,6 @@ masing-masing dengan lisensinya sendiri. Kode sumber Znapr tersedia di repositor
 
 | Komponen | Dipakai untuk | Lisensi |
 |---|---|---|
-| [Ghostscript](https://www.ghostscript.com/) | Compress PDF | AGPL-3.0 |
 | [PyMuPDF](https://pymupdf.readthedocs.io/) / MuPDF (termasuk mesin Tesseract bawaannya) | PDF → gambar, watermark, nomor halaman, OCR, pratinjau | AGPL-3.0 |
 | [pikepdf](https://github.com/pikepdf/pikepdf) / qpdf | Merge, split, rotate, kunci & buka kunci | MPL-2.0 / Apache-2.0 |
 | [pdf2docx](https://github.com/ArtifexSoftware/pdf2docx) | PDF → Word | Apache-2.0 |

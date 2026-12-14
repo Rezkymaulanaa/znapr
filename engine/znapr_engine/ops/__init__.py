@@ -5,24 +5,23 @@ from __future__ import annotations
 from typing import Callable
 
 from ..job import Job
-from ..tools import find_ghostscript, find_soffice, find_tessdata, has_ms_office
+from ..tools import find_soffice, find_tessdata, has_ms_office
+from .compress import compress_estimate, compress_pdf
 from .convert import combine_to_pdf, office_to_pdf, pdf_to_word
 from .helpers import inspect, page_thumbnails, preview, thumbnails
 from .images import compress_image, images_to_pdf, pdf_to_images, resize_image
 from .ocr import ocr
-from .pdf_core import compress_pdf, merge_pdf, rotate_pdf, split_pdf
+from .pdf_core import merge_pdf, rotate_pdf, split_pdf
 from .security import lock_pdf, unlock_pdf
 from .stamp import page_numbers, watermark_pdf
 
 
 def detect(job: Job) -> None:
     """Status dependensi untuk Pengaturan & dialog unduh (PRD 8.5, M5)."""
-    gs = find_ghostscript()
     soffice = find_soffice()
     tess = {lang: find_tessdata([lang]) for lang in ("ind", "eng")}
     job.emit({
         "type": "detect",
-        "ghostscript": str(gs) if gs else None,
         "ms_office": has_ms_office(),
         "libreoffice": str(soffice) if soffice else None,
         "tessdata": {lang: str(p) if p else None for lang, p in tess.items()},
@@ -52,4 +51,5 @@ OPS: dict[str, tuple[Callable[[Job], None], bool]] = {
     "thumbnails": (thumbnails, True),
     "preview": (preview, True),
     "page_thumbnails": (page_thumbnails, True),
+    "compress_estimate": (compress_estimate, True),
 }

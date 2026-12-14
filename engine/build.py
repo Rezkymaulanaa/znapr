@@ -1,10 +1,9 @@
 """Bangun engine untuk rilis (M7).
 
 1. PyInstaller (build.spec) → dist/znapr-engine/ (znapr-engine.exe + _internal/)
-2. Salin Ghostscript (gswin64c.exe + gsdll64.dll) ke folder yang sama
-3. Hasil tetap di engine/dist/znapr-engine/ — installer mengambilnya sebagai resource
+2. Hasil tetap di engine/dist/znapr-engine/ — installer mengambilnya sebagai resource
    (tauri.conf.json > bundle.resources), di luar folder yang dipantau `tauri dev`
-4. Uji asap: jalankan `detect` dan satu operasi nyata dengan exe hasil build
+3. Uji asap: jalankan `detect` dan satu operasi nyata dengan exe hasil build
 
 Pemakaian (dari folder engine/):
     .venv\\Scripts\\python build.py
@@ -23,30 +22,17 @@ ENGINE = Path(__file__).resolve().parent
 OUT = ENGINE / "dist" / "znapr-engine"
 sys.path.insert(0, str(ENGINE))
 
-from znapr_engine.tools import find_ghostscript  # noqa: E402
-
 
 def size_mb(path: Path) -> float:
     return sum(f.stat().st_size for f in path.rglob("*") if f.is_file()) / 1024 / 1024
 
 
 def main() -> int:
-    gs = find_ghostscript()
-    if gs is None:
-        print("Ghostscript tidak ditemukan. Pasang Ghostscript 64-bit dulu.")
-        return 1
-    gs_dll = gs.parent / "gsdll64.dll"
-    if not gs_dll.is_file():
-        print(f"gsdll64.dll tidak ada di {gs.parent}")
-        return 1
-
     subprocess.run(
         [sys.executable, "-m", "PyInstaller", "--noconfirm", "--clean", "build.spec"],
         cwd=ENGINE,
         check=True,
     )
-    shutil.copy2(gs, OUT / "gswin64c.exe")
-    shutil.copy2(gs_dll, OUT / "gsdll64.dll")
     exe = OUT / "znapr-engine.exe"
     print(f"\nEngine: {OUT}  ({size_mb(OUT):.0f} MB)")
 
@@ -55,8 +41,8 @@ def main() -> int:
     events = [json.loads(line) for line in detect.stdout.splitlines() if line.strip()]
     found = next((e for e in events if e.get("type") == "detect"), None)
     print("detect:", json.dumps(found, ensure_ascii=False))
-    if not found or not found.get("ghostscript", "").lower().startswith(str(OUT).lower()):
-        print("GAGAL: Ghostscript bawaan tidak terdeteksi oleh engine hasil build.")
+    if not found:
+        print("GAGAL: engine hasil build tidak menjawab `detect`.")
         return 1
 
     with tempfile.TemporaryDirectory() as tmp:
@@ -85,6 +71,8 @@ def main() -> int:
 
         cases = [
             ("compress_pdf", [src], {}),
+            ("compress_estimate", [src], {"strength": 60}),
+            ("page_thumbnails", [src], {}),
             ("pdf_to_word", [src], {}),
             ("rotate_pdf", [src], {"angle": "right"}),
             ("split_pdf", [long_src], {"mode": "each"}),

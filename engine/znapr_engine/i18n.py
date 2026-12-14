@@ -95,6 +95,8 @@ _CATALOG: list[tuple[str, str]] = [
     (r"Menggabungkan", "Merging"),
     (r"Menyusun PDF", "Building PDF"),
     (rf"Mengompres halaman {_N}/{_N}", "Compressing page {0}/{1}"),
+    (rf"Mengompres gambar {_N}/{_N}", "Compressing image {0}/{1}"),
+    (r"Kekuatan kompresi harus 0–100\.", "Compression strength must be 0–100."),
     (rf"Membaca teks halaman {_N}/{_N}", "Reading text on page {0}/{1}"),
     (rf"Halaman {_N}/{_N}", "Page {0}/{1}"),
     (rf"Menggabungkan {_ANY}", "Merging {0}"),

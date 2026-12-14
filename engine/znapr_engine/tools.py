@@ -1,4 +1,4 @@
-"""Menemukan alat eksternal: Ghostscript, Microsoft Office, LibreOffice, data bahasa OCR."""
+"""Menemukan alat eksternal: Microsoft Office, LibreOffice, data bahasa OCR."""
 
 from __future__ import annotations
 
@@ -26,23 +26,6 @@ def _app_dir() -> Path:
     if getattr(sys, "frozen", False):
         return Path(sys.executable).parent
     return Path(__file__).resolve().parent
-
-
-def find_ghostscript() -> Path | None:
-    env = os.environ.get("ZNAPR_GS")
-    if env and Path(env).is_file():
-        return Path(env)
-    for candidate in (_app_dir() / "gswin64c.exe", _app_dir().parent / "gswin64c.exe"):
-        if candidate.is_file():
-            return candidate
-    found = shutil.which("gswin64c") or shutil.which("gs")
-    if found:
-        return Path(found)
-    for base in _program_dirs():
-        hits = sorted((base / "gs").glob("gs*/bin/gswin64c.exe"), reverse=True)
-        if hits:
-            return hits[0]
-    return None
 
 
 def find_soffice() -> Path | None:

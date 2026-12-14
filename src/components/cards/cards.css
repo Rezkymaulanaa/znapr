@@ -572,3 +572,48 @@
   outline: 2px solid var(--focus-stroke, var(--accent));
   outline-offset: 2px;
 }
+
+/* ---------- Perkiraan ukuran (Compress PDF) ---------- */
+.estimate {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 40px;
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--text-primary) 5%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text-primary) 8%, transparent);
+  font-variant-numeric: tabular-nums;
+  transition: opacity 150ms;
+}
+
+.estimate[data-loading="true"] {
+  opacity: 0.55;
+}
+
+.estimate-sizes strong {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.estimate-saved {
+  flex: none;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--text-primary);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.estimate-saved[data-none="true"] {
+  background: transparent;
+  color: var(--text-secondary);
+  font-weight: 400;
+}
+
+.estimate-none {
+  color: var(--text-secondary);
+  font-size: 12px;
+}

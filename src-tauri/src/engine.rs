@@ -34,7 +34,7 @@ fn engine_command() -> Result<Command, String> {
 }
 
 /// Rilis: engine hasil PyInstaller (engine/build.py) dibundel installer sebagai resource di
-/// `<folder instal>\engine\znapr-engine.exe`, bersama Ghostscript.
+/// `<folder instal>\engine\znapr-engine.exe`.
 #[cfg(not(debug_assertions))]
 fn engine_command() -> Result<Command, String> {
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
@@ -148,7 +148,7 @@ fn run_inner(
     }
 }
 
-/// Hentikan proses engine beserta proses turunannya (Ghostscript, LibreOffice, …).
+/// Hentikan proses engine beserta proses turunannya (LibreOffice, Office, …).
 pub fn kill_tree(pid: u32) {
     let mut cmd = Command::new("taskkill");
     cmd.args(["/PID", &pid.to_string(), "/T", "/F"])

@@ -5,7 +5,6 @@ import type { Settings } from "./settings";
 
 /** Status komponen dari engine `detect` (lihat src-tauri/src/deps.rs). */
 export interface DepStatus {
-  ghostscript: string | null;
   ms_office: { word: boolean; excel: boolean; powerpoint: boolean };
   libreoffice: string | null;
   tessdata: { ind: string | null; eng: string | null };

@@ -8,7 +8,6 @@ import pytest
 from conftest import make_heavy_pdf, make_pdf
 from znapr_engine import i18n
 from znapr_engine.cli import run
-from znapr_engine.tools import find_ghostscript
 
 SRC = Path(__file__).resolve().parents[1] / "znapr_engine"
 MESSAGE_CALLS = {"EngineError", "invalid_option", "progress", "note", "local"}
@@ -103,9 +102,8 @@ def test_progress_and_failures_in_english(tmp_path):
     assert final["failures"][0]["message"] == "File rusak.pdf can't be read; it may be damaged."
 
 
-@pytest.mark.skipif(find_ghostscript() is None, reason="Ghostscript tidak terpasang")
 def test_compress_progress_in_english(tmp_path):
     src = make_heavy_pdf(tmp_path / "foto.pdf")
     _, events = _run({"op": "compress_pdf", "inputs": [str(src)], "lang": "en"})
     msgs = [e.get("message", "") for e in events if e["type"] == "progress"]
-    assert any(m.startswith("Compressing page") for m in msgs), msgs
+    assert any(m.startswith("Compressing image") for m in msgs), msgs

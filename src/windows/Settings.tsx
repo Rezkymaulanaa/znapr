@@ -353,11 +353,6 @@ function Components() {
       </div>
       <ul className="glass settings-list">
         <Row
-          ok={!!deps?.ghostscript}
-          title={t("set.gs")}
-          detail={deps ? (deps.ghostscript ? t("set.installed") : t("set.gs.missing")) : "…"}
-        />
-        <Row
           ok={!!officeApps}
           title="Microsoft Office"
           detail={deps ? (officeApps ? t("set.msoffice.found", { apps: officeApps }) : t("set.msoffice.missing")) : "…"}
